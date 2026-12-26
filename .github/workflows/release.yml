@@ -61,6 +61,7 @@ jobs:
       - name: Check that the Linux package installs
         if: runner.os == 'Linux'
         run: |
+          sudo mkdir -p /usr/share/desktop-directories # any desktop has this menu folder, but this machine has no desktop
           sudo apt-get install -y ./dist/*.deb
           xvfb-run /opt/bfvdesktop2/bin/BFVDesktop2 --check
       - name: Keep only one copy of the .jar, which is the same everywhere
