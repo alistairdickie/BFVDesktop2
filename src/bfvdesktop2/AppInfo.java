@@ -7,8 +7,8 @@ public final class AppInfo {
     public static final String VERSION = "2.0.0";
     public static final String RELEASED = "26 December 2026";
 
-    /** The README's web address, e.g. "https://github.com/NAME/REPOSITORY#readme". Empty until it is on GitHub. */
-    public static final String README_URL = "";
+    /** The README's web address. If empty, the app shows the local README. */
+    public static final String README_URL = "https://github.com/alistairdickie/BFVDesktop2#readme";
 
     private AppInfo() {
     }

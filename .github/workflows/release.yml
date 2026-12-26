@@ -1,0 +1,92 @@
+# Builds the downloads for Windows, Mac and Linux, with Java built in.
+#
+# Pushing a tag such as v2.0.0 builds them and puts them in a draft release,
+# to check and publish on GitHub. "Run workflow" on the Actions page builds them
+# without a release. The tag must match the version in AppInfo.java.
+name: Build downloads
+
+on:
+  push:
+    tags: ["v*"]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - os: windows-2022
+            name: windows
+            app: dist/BFVDesktop2/BFVDesktop2.exe
+          - os: macos-15
+            name: mac-apple-silicon
+            app: dist/BFVDesktop2.app/Contents/MacOS/BFVDesktop2
+          - os: macos-15-intel
+            name: mac-intel
+            app: dist/BFVDesktop2.app/Contents/MacOS/BFVDesktop2
+          - os: ubuntu-22.04 # the oldest one, so the package also installs on newer systems
+            name: linux
+            app: xvfb-run dist/BFVDesktop2/bin/BFVDesktop2
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 20
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-java@v6
+        with:
+          distribution: temurin
+          java-version: 21
+      - name: Install Linux packaging tools
+        if: runner.os == 'Linux'
+        run: sudo apt-get update && sudo apt-get install -y fakeroot xvfb
+      - name: Run the tests
+        run: |
+          mkdir -p out/test
+          find src test -name '*.java' > out/test-sources.txt
+          javac -encoding UTF-8 -d out/test -cp lib/jSerialComm-2.11.4.jar @out/test-sources.txt
+          java -cp out/test bfvdesktop2.link.UsbPortsTest
+          java -cp out/test bfvdesktop2.device.DeviceTest
+      - name: Check that the packaged app starts
+        run: |
+          java packaging/Package.java app-image
+          ${{ matrix.app }} --check
+      - name: Build the download
+        run: java packaging/Package.java
+      - name: Check that the Linux package installs
+        if: runner.os == 'Linux'
+        run: |
+          sudo apt-get install -y ./dist/*.deb
+          xvfb-run /opt/bfvdesktop2/bin/BFVDesktop2 --check
+      - name: Keep only one copy of the .jar, which is the same everywhere
+        if: matrix.name != 'windows'
+        run: rm dist/*.jar
+      - uses: actions/upload-artifact@v7
+        with:
+          name: ${{ matrix.name }}
+          path: dist/BFVDesktop2-*
+          if-no-files-found: error
+
+  release:
+    if: github.ref_type == 'tag'
+    needs: build
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v8
+        with:
+          path: files
+          merge-multiple: true
+      - name: Make a draft release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: >
+          gh release create "$GITHUB_REF_NAME" files/* --draft
+          --repo "$GITHUB_REPOSITORY" --title "BFVDesktop2 $GITHUB_REF_NAME"
+          --notes "See the README for which file to download and how to open it."
