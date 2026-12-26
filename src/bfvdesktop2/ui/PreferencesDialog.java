@@ -3,6 +3,7 @@ package bfvdesktop2.ui;
 import javax.swing.BorderFactory;
 import javax.swing.Box;
 import javax.swing.JButton;
+import javax.swing.JComboBox;
 import javax.swing.JDialog;
 import javax.swing.JFrame;
 import javax.swing.JLabel;
@@ -13,7 +14,6 @@ import javax.swing.JTable;
 import javax.swing.JTextField;
 import javax.swing.table.AbstractTableModel;
 import java.awt.BorderLayout;
-import java.awt.Font;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
@@ -22,7 +22,7 @@ import java.util.function.Function;
 import java.util.prefs.BackingStoreException;
 import java.util.prefs.Preferences;
 
-/** Shows what the app has saved on this computer, and deletes any of it. */
+/** Chooses the theme, shows what the app has saved on this computer, and deletes any of it. */
 final class PreferencesDialog extends JDialog {
 
     /**
@@ -40,8 +40,9 @@ final class PreferencesDialog extends JDialog {
                     + p.get("windowX", "?") + ", " + p.get("windowY", "?")
                     + (p.getBoolean("windowMaximized", false) ? ", maximized" : ""));
     private static final List<Item> KNOWN = List.of(
+            new Item("Theme", List.of("theme"), p -> Theme.saved(p).toString()),
             new Item("Port", List.of("port"),
-                    p -> p.get("port", "").isEmpty() ? "Find BlueFly automatically" : p.get("port", "")),
+                    p -> p.get("port", "").isEmpty() ? "Find Bluefly automatically" : p.get("port", "")),
             new Item("Baud rate", List.of("baud"), p -> p.get("baud", "")),
             new Item("Advanced port list", List.of("anyPort"), p -> p.getBoolean("anyPort", false) ? "on" : "off"),
             new Item("Time shown on the graph", List.of("graphSeconds"), p -> p.get("graphSeconds", "") + " seconds"),
@@ -56,14 +57,14 @@ final class PreferencesDialog extends JDialog {
     private final JButton delete = new JButton("Delete selected");
     private final JButton deleteAll = new JButton("Delete all...");
     private final JLabel status = new JLabel(" ");
+    private final JComboBox<Theme> theme = new JComboBox<>(Theme.values());
 
     PreferencesDialog(JFrame owner, Preferences prefs, WindowLayout layout) {
         super(owner, "Preferences", true);
         this.prefs = prefs;
         this.layout = layout;
         table.getTableHeader().setReorderingAllowed(false);
-        table.getTableHeader().setFont(table.getTableHeader().getFont().deriveFont(Font.BOLD));
-        table.setRowHeight(table.getRowHeight() + 5);
+        Theme.alignHeadings(table);
         table.getColumnModel().getColumn(0).setPreferredWidth(230);
         table.getColumnModel().getColumn(1).setPreferredWidth(380);
         table.getSelectionModel().addListSelectionListener(e -> buttons());
@@ -72,24 +73,33 @@ final class PreferencesDialog extends JDialog {
         JButton close = new JButton("Close");
         close.addActionListener(e -> setVisible(false));
 
+        theme.setSelectedItem(Theme.saved(prefs));
+        theme.setMaximumSize(theme.getPreferredSize());
+        theme.addActionListener(e -> chooseTheme());
+
         JTextField place = new JTextField(place(prefs)); // so it can be copied
         place.setEditable(false);
-        place.setBorder(null);
-        JPanel top = new JPanel(new BorderLayout(0, 4));
-        top.add(new JLabel("What the app has saved on this computer. Settings on the vario are not affected."),
+        place.setBorder(BorderFactory.createEmptyBorder());
+        place.setOpaque(false);
+        JPanel saved = new JPanel(new BorderLayout(0, 4));
+        saved.add(new JLabel("What the app has saved on this computer. Settings on the vario are not affected."),
                 BorderLayout.NORTH);
-        top.add(SettingsPanel.row(new JLabel("Kept in: "), place), BorderLayout.SOUTH);
+        saved.add(SettingsPanel.row(new JLabel("Kept in: "), place), BorderLayout.SOUTH);
+        JPanel top = new JPanel(new BorderLayout(0, 14));
+        top.add(SettingsPanel.row(Theme.style(new JLabel("Theme"), "heading"), SettingsPanel.gap(),
+                SettingsPanel.gap(), theme), BorderLayout.NORTH);
+        top.add(saved, BorderLayout.SOUTH);
         JPanel bottom = new JPanel(new BorderLayout(0, 8));
         bottom.add(status, BorderLayout.NORTH);
         bottom.add(SettingsPanel.row(delete, SettingsPanel.gap(), deleteAll, Box.createHorizontalGlue(), close),
                 BorderLayout.SOUTH);
         JPanel all = new JPanel(new BorderLayout(0, 8));
-        all.setBorder(BorderFactory.createEmptyBorder(10, 10, 10, 10));
+        all.setBorder(BorderFactory.createEmptyBorder(14, 14, 14, 14));
         all.add(top, BorderLayout.NORTH);
         all.add(new JScrollPane(table), BorderLayout.CENTER);
         all.add(bottom, BorderLayout.SOUTH);
         setContentPane(all);
-        setSize(660, 360);
+        setSize(720, 480);
         getRootPane().setDefaultButton(close);
     }
 
@@ -98,6 +108,13 @@ final class PreferencesDialog extends JDialog {
         refresh();
         setLocationRelativeTo(getOwner());
         setVisible(true);
+    }
+
+    private void chooseTheme() {
+        Theme chosen = (Theme) theme.getSelectedItem();
+        chosen.save(prefs);
+        Theme.apply(chosen.isDark());
+        refresh();
     }
 
     /** Where Java keeps preferences on this system. */

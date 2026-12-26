@@ -1,7 +1,7 @@
 # Builds the downloads for Windows, Mac and Linux, with Java built in.
 #
-# Pushing a tag such as v2.0.0 builds them and puts them in a draft release,
-# to check and publish on GitHub. "Run workflow" on the Actions page builds them
+# Pushing a tag such as v2.1.0 builds them and, if every build passes, publishes
+# them as a release. "Run workflow" on the Actions page builds them
 # without a release. The tag must match the version in AppInfo.java.
 name: Build downloads
 
@@ -49,7 +49,7 @@ jobs:
         run: |
           mkdir -p out/test
           find src test -name '*.java' > out/test-sources.txt
-          javac -encoding UTF-8 -d out/test -cp lib/jSerialComm-2.11.4.jar @out/test-sources.txt
+          javac -encoding UTF-8 -d out/test -cp 'lib/*' @out/test-sources.txt
           java -cp out/test bfvdesktop2.link.UsbPortsTest
           java -cp out/test bfvdesktop2.device.DeviceTest
       - name: Check that the packaged app starts
@@ -84,10 +84,10 @@ jobs:
         with:
           path: files
           merge-multiple: true
-      - name: Make a draft release
+      - name: Publish the release
         env:
           GH_TOKEN: ${{ github.token }}
         run: >
-          gh release create "$GITHUB_REF_NAME" files/* --draft
+          gh release create "$GITHUB_REF_NAME" files/* --latest
           --repo "$GITHUB_REPOSITORY" --title "BFVDesktop2 $GITHUB_REF_NAME"
           --notes "See the README for which file to download and how to open it."

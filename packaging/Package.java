@@ -35,7 +35,7 @@ public class Package {
     private static final String NAME = "BFVDesktop2";
     private static final Path DIST = Path.of("dist");
     private static final Path WORK = Path.of("out", "package");
-    private static final String LIBRARY = "jSerialComm-2.11.4.jar";
+    private static final List<String> LIBRARIES = List.of("jSerialComm-2.11.4.jar", "flatlaf-3.8.jar");
     private static final Path BIN = Path.of(System.getProperty("java.home"), "bin");
     /** Lets a new version replace an old one. Never change it. */
     private static final String WINDOWS_UPGRADE_ID = "b7c0c8f2-5a0e-4d0b-9a53-2f6f0b6c1d74";
@@ -62,7 +62,7 @@ public class Package {
                 "--type", type, "--name", NAME, "--app-version", version,
                 "--input", input.toString(), "--main-jar", jar.getFileName().toString(),
                 "--main-class", "bfvdesktop2.App", "--add-modules", "java.desktop,java.prefs",
-                "--description", "Settings and live readings for BlueFly varios", "--vendor", "BlueFlyVario",
+                "--description", "Settings and live readings for Bluefly varios", "--vendor", "BlueFlyVario",
                 "--icon", Path.of("packaging", windows ? "icon.ico" : mac ? "icon.icns" : "icon.png").toString(),
                 "--dest", DIST.toString()));
         if (mac) {
@@ -90,7 +90,7 @@ public class Package {
     private static void compile(Path classes) throws Exception {
         Path src = Path.of("src");
         List<String> command = new ArrayList<>(List.of(BIN.resolve("javac").toString(), "--release", "21",
-                "-encoding", "UTF-8", "-d", classes.toString(), "-cp", Path.of("lib", LIBRARY).toString()));
+                "-encoding", "UTF-8", "-d", classes.toString(), "-cp", "lib/*"));
         List<Path> files;
         try (Stream<Path> all = Files.walk(src)) {
             files = all.filter(Files::isRegularFile).toList();
@@ -98,7 +98,7 @@ public class Package {
         for (Path f : files) {
             if (f.toString().endsWith(".java")) {
                 command.add(f.toString());
-            } else { // the help page
+            } else { // the help page and themes
                 Path to = classes.resolve(src.relativize(f));
                 Files.createDirectories(to.getParent());
                 Files.copy(f, to);
@@ -124,15 +124,15 @@ public class Package {
         }
     }
 
-    /** One jar holding the app and the serial library. */
+    /** One jar holding the app and its libraries. */
     private static void makeJar(Path classes, Path jar) throws IOException {
         Manifest manifest = new Manifest();
         Attributes main = manifest.getMainAttributes();
         main.put(Attributes.Name.MANIFEST_VERSION, "1.0");
         main.put(Attributes.Name.MAIN_CLASS, "bfvdesktop2.Launcher");
+        main.put(Attributes.Name.MULTI_RELEASE, "true"); // FlatLaf has parts for newer Java versions
         try (OutputStream file = Files.newOutputStream(jar);
-             JarOutputStream out = new JarOutputStream(file, manifest);
-             JarFile library = new JarFile(Path.of("lib", LIBRARY).toFile())) {
+             JarOutputStream out = new JarOutputStream(file, manifest)) {
             List<Path> own;
             try (Stream<Path> all = Files.walk(classes)) {
                 own = all.filter(Files::isRegularFile).toList();
@@ -142,11 +142,20 @@ public class Package {
             }
             add(out, "LICENSE", Files.readAllBytes(Path.of("LICENSE")));
             add(out, "jSerialComm-LICENSE.txt", Files.readAllBytes(Path.of("lib", "jSerialComm-LICENSE.txt")));
+            add(out, "FlatLaf-LICENSE.txt", Files.readAllBytes(Path.of("lib", "FlatLaf-LICENSE.txt")));
+            for (String library : LIBRARIES) {
+                addLibrary(out, Path.of("lib", library));
+            }
+        }
+    }
+
+    private static void addLibrary(JarOutputStream out, Path path) throws IOException {
+        try (JarFile library = new JarFile(path.toFile())) {
             for (Enumeration<JarEntry> e = library.entries(); e.hasMoreElements(); ) {
                 JarEntry entry = e.nextElement();
                 String name = entry.getName();
-                if (entry.isDirectory() || name.equals("META-INF/MANIFEST.MF") || name.endsWith("module-info.class")
-                        || name.startsWith("Android/")) {
+                if (entry.isDirectory() || name.equals("META-INF/MANIFEST.MF") || name.equals("META-INF/LICENSE")
+                        || name.endsWith("module-info.class") || name.startsWith("Android/")) {
                     continue;
                 }
                 try (InputStream in = library.getInputStream(entry)) {

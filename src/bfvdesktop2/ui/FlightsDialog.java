@@ -53,6 +53,7 @@ final class FlightsDialog extends JDialog implements IgcFlights.Listener {
         this.prefs = prefs;
         silence.setRepeats(false);
         listTimeout.setRepeats(false);
+        Theme.alignHeadings(table);
         table.setSelectionMode(ListSelectionModel.SINGLE_SELECTION);
         table.getSelectionModel().addListSelectionListener(e -> buttons());
         refresh.addActionListener(e -> readList());
@@ -60,6 +61,8 @@ final class FlightsDialog extends JDialog implements IgcFlights.Listener {
         format.addActionListener(e -> format());
         choose.addActionListener(e -> chooseFolder());
         folder.setText(folder().toString());
+        Theme.style(folder, "muted");
+        Theme.style(download, "primary");
 
         JPanel top = SettingsPanel.row(refresh, SettingsPanel.gap(), download, SettingsPanel.gap(), choose,
                 SettingsPanel.gap(), folder, Box.createHorizontalGlue(), format);
@@ -67,7 +70,7 @@ final class FlightsDialog extends JDialog implements IgcFlights.Listener {
         bottom.add(status, BorderLayout.NORTH);
         bottom.add(progress, BorderLayout.SOUTH);
         JPanel all = new JPanel(new BorderLayout(0, 8));
-        all.setBorder(BorderFactory.createEmptyBorder(8, 8, 8, 8));
+        all.setBorder(BorderFactory.createEmptyBorder(12, 12, 12, 12));
         all.add(top, BorderLayout.NORTH);
         all.add(new JScrollPane(table), BorderLayout.CENTER);
         all.add(bottom, BorderLayout.SOUTH);

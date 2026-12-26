@@ -3,18 +3,18 @@ package bfvdesktop2.ui;
 import bfvdesktop2.device.Command;
 import bfvdesktop2.device.Vario;
 
-import javax.swing.BorderFactory;
 import javax.swing.DefaultComboBoxModel;
 import javax.swing.JButton;
 import javax.swing.JComboBox;
 import javax.swing.JOptionPane;
-import javax.swing.JPanel;
+import javax.swing.JLabel;
 import javax.swing.JTextField;
 import java.awt.BorderLayout;
+import java.awt.Dimension;
 import java.util.List;
 
 /** Choose a command, fill in its parameters, and send it. */
-final class CommandsPanel extends JPanel {
+final class CommandsPanel extends Card {
 
     private final Vario vario;
     private final JComboBox<Command> commands = new JComboBox<>();
@@ -22,16 +22,16 @@ final class CommandsPanel extends JPanel {
     private final JButton send = new JButton("Send");
 
     CommandsPanel(Vario vario) {
-        super(new BorderLayout(6, 0));
+        super(new BorderLayout());
         this.vario = vario;
-        setBorder(BorderFactory.createTitledBorder("Commands"));
         commands.addActionListener(e -> showParams());
         params.setToolTipText("Parameters, for commands that take them");
         params.addActionListener(e -> send());
         send.addActionListener(e -> send());
-        add(commands, BorderLayout.WEST);
-        add(params, BorderLayout.CENTER);
-        add(send, BorderLayout.EAST);
+        commands.setMinimumSize(new Dimension(120, commands.getMinimumSize().height));
+        params.setMinimumSize(new Dimension(70, params.getMinimumSize().height));
+        add(SettingsPanel.row(Theme.style(new JLabel("Commands"), "heading"), SettingsPanel.gap(), SettingsPanel.gap(),
+                commands, SettingsPanel.gap(), params, SettingsPanel.gap(), send));
         refresh();
     }
 

@@ -3,24 +3,29 @@ package bfvdesktop2.ui;
 import bfvdesktop2.device.LiveData;
 import bfvdesktop2.device.Vario;
 
-import javax.swing.BorderFactory;
 import javax.swing.Box;
+import javax.swing.Icon;
 import javax.swing.JComboBox;
 import javax.swing.JLabel;
 import javax.swing.JPanel;
 import javax.swing.Timer;
 import java.awt.BorderLayout;
-import java.awt.Color;
+import java.awt.Component;
 import java.awt.Dimension;
-import java.awt.Font;
-import java.awt.GridLayout;
+import java.awt.FlowLayout;
+import java.awt.Graphics;
+import java.awt.GridBagConstraints;
+import java.awt.GridBagLayout;
+import java.awt.Insets;
 import java.util.Locale;
 import java.util.prefs.Preferences;
 
 /** Live readings and the altitude graph. */
-final class LivePanel extends JPanel {
+final class LivePanel extends Card {
 
-    private static final int REDRAW_MS = 100;
+    private static final int REFRESH_MS = 100; // the numbers
+    private static final int FRAME_MS = 15;    // the graph
+    private static final double CLIMBING = 0.1; // m/s, enough to show in green
     private static final double FEET_PER_METRE = 3.2808399;
 
     /** A length of time to show on the graph. */
@@ -34,36 +39,46 @@ final class LivePanel extends JPanel {
     private static final Span[] SPANS = {new Span(10), new Span(30), new Span(60), new Span(120), new Span(300),
             new Span(AltitudeGraph.LONGEST_SECONDS)};
     private static final int DEFAULT_SECONDS = 60;
-    private static final double OUTPUT_STEP = 0.02; // seconds for each 1 of outputFrequency
-    private static final int DEFAULT_OUTPUT_FREQUENCY = 5; // until the vario has reported it
 
     private final Vario vario;
     private final JComboBox<Span> span = new JComboBox<>(SPANS);
     private final JLabel rate = new JLabel();
     private final AltitudeGraph graph = new AltitudeGraph();
-    private final JLabel altitude = value();
-    private final JLabel deviation = value();
-    private final JLabel climb = value();
-    private final JLabel temperature = value();
-    private final JLabel battery = value();
-    private final JLabel pressure = value();
+    private final Reading altitude = new Reading("Altitude");
+    private final Reading climb = new Reading("Vario");
+    private final Reading deviation = new Reading("Std dev"); // of the altitude
+    private final Reading pressure = new Reading("Pressure");
+    private final Reading temperature = new Reading("Temperature");
+    private final Reading battery = new Reading("Battery");
+    private long lastFrame = System.nanoTime();
     private LiveData shown; // changes with each connection
 
     LivePanel(Vario vario, Preferences prefs) {
-        super(new BorderLayout(0, 6));
+        super(new BorderLayout(0, 10));
         this.vario = vario;
-        setBorder(BorderFactory.createTitledBorder("Live readings"));
-        JPanel values = new JPanel(new GridLayout(0, 4, 8, 4));
-        String[] names = {"Altitude", "Vario", "Altitude std dev", "Pressure", "Temperature", "Battery"};
-        JLabel[] labels = {altitude, climb, deviation, pressure, temperature, battery};
-        for (int i = 0; i < names.length; i++) {
-            values.add(new JLabel(names[i] + ":"));
-            values.add(labels[i]);
+        JPanel values = new JPanel(new GridBagLayout());
+        values.setOpaque(false);
+        Reading[] readings = {altitude, climb, deviation, pressure, temperature, battery};
+        GridBagConstraints place = new GridBagConstraints();
+        place.fill = GridBagConstraints.HORIZONTAL;
+        for (int i = 0; i < readings.length; i++) {
+            place.gridx = i % 3;
+            place.gridy = i / 3;
+            place.weightx = place.gridx == 0 ? 1.3 : 1; // altitude is the longest
+            place.insets = new Insets(place.gridy == 0 ? 0 : 6, place.gridx == 0 ? 0 : 6, 0, 0);
+            values.add(readings[i], place);
         }
-        add(values, BorderLayout.NORTH);
+        JPanel top = new JPanel(new BorderLayout(0, 10));
+        top.setOpaque(false);
+        top.add(SettingsPanel.row(Theme.style(new JLabel("Live readings"), "heading"), Box.createHorizontalGlue(),
+                key("Raw", AltitudeGraph.RAW), SettingsPanel.gap(), SettingsPanel.gap(),
+                key("Smoothed", AltitudeGraph.SMOOTH)), BorderLayout.NORTH);
+        top.add(values, BorderLayout.CENTER);
+        add(top, BorderLayout.NORTH);
         add(graph, BorderLayout.CENTER);
         add(graphRow(prefs), BorderLayout.SOUTH);
-        new Timer(REDRAW_MS, e -> refresh()).start();
+        new Timer(REFRESH_MS, e -> refresh()).start();
+        new Timer(FRAME_MS, e -> frame()).start();
         refresh();
     }
 
@@ -76,34 +91,99 @@ final class LivePanel extends JPanel {
             graph.setSeconds(seconds);
             prefs.putInt("graphSeconds", seconds);
         });
-        span.setMaximumSize(new Dimension(110, span.getPreferredSize().height));
+        span.setMaximumSize(new Dimension(130, span.getPreferredSize().height));
         rate.setToolTipText("From the vario's outputFrequency setting");
-        return SettingsPanel.row(new JLabel("Show last: "), span, SettingsPanel.gap(), rate,
-                Box.createHorizontalGlue(), key("Raw", AltitudeGraph.RAW.darker()), SettingsPanel.gap(),
-                key("Smoothed", AltitudeGraph.SMOOTH));
+        return SettingsPanel.row(new JLabel("Show last  "), span, SettingsPanel.gap(), Theme.style(rate, "muted"),
+                Box.createHorizontalGlue());
     }
 
-    private static JLabel key(String text, Color color) {
-        JLabel l = new JLabel("\u25A0 " + text);
-        l.setForeground(color);
+    /** The name of a line on the graph, beside a sample of it. */
+    private static JLabel key(String text, String color) {
+        JLabel l = Theme.style(new JLabel(text), "muted");
+        l.setIconTextGap(6);
+        l.setIcon(new Icon() {
+            @Override
+            public void paintIcon(Component c, Graphics g, int x, int y) {
+                g.setColor(Theme.color(color));
+                g.fillRect(x, y, getIconWidth(), getIconHeight());
+            }
+
+            @Override
+            public int getIconWidth() {
+                return 14;
+            }
+
+            @Override
+            public int getIconHeight() {
+                return 3;
+            }
+        });
         return l;
     }
 
-    private static JLabel value() {
-        JLabel l = new JLabel();
-        l.setFont(l.getFont().deriveFont(Font.BOLD));
-        return l;
+    /** A tile with a name, a value and its unit, all on one line to leave room for the graph. */
+    private static final class Reading extends JPanel {
+
+        private final JLabel caption = Theme.style(new JLabel(), "caption");
+        private final JLabel value = Theme.style(new JLabel("-"), "reading");
+        private final JLabel unit = Theme.style(new JLabel(), "muted");
+        private final JLabel extra = Theme.style(new JLabel(), "muted"); // hidden if there is no room
+
+        Reading(String name) {
+            super(new BorderLayout());
+            setOpaque(false);
+            caption.setText(name);
+            FlowLayout line = new FlowLayout(FlowLayout.RIGHT, 0, 0);
+            line.setAlignOnBaseline(true);
+            JPanel reading = new JPanel(line);
+            reading.setOpaque(false);
+            reading.add(value);
+            reading.add(unit);
+            reading.add(extra);
+            Card tile = Card.tile(new BorderLayout());
+            tile.add(caption, BorderLayout.CENTER);
+            tile.add(reading, BorderLayout.EAST);
+            add(tile);
+        }
+
+        /** Widths come from the layout, so the tiles do not move as the values change. */
+        @Override
+        public Dimension getPreferredSize() {
+            return new Dimension(100, super.getPreferredSize().height);
+        }
+
+        @Override
+        public Dimension getMinimumSize() {
+            return getPreferredSize();
+        }
+
+        @Override
+        public void doLayout() {
+            int needed = 28; // the tile's edges, and a gap
+            for (JLabel l : new JLabel[]{caption, value, unit, extra}) {
+                needed += l.getPreferredSize().width;
+            }
+            extra.setVisible(needed <= getWidth());
+            super.doLayout();
+        }
+
+        void show(String format, double number, String units, String more) {
+            boolean known = !Double.isNaN(number);
+            value.setText(known ? String.format(Locale.ROOT, format, number) : "-");
+            unit.setText(known ? " " + units : "");
+            extra.setText(known && !more.isEmpty() ? " \u00b7 " + more : "");
+        }
     }
 
     void altitudeReceived() {
         startAgainIfNew();
-        graph.add(vario.live().altitude(), interval());
+        graph.add(vario.live().altitude(), vario.interval());
     }
 
-    /** Seconds between readings, as set on the vario. */
-    private double interval() {
-        int setting = vario.settings() == null ? 0 : vario.settings().raw("BOF");
-        return (setting > 0 ? setting : DEFAULT_OUTPUT_FREQUENCY) * OUTPUT_STEP;
+    private void frame() {
+        long now = System.nanoTime();
+        graph.frame(Math.min((now - lastFrame) / 1e9, 1));
+        lastFrame = now;
     }
 
     private void startAgainIfNew() {
@@ -116,20 +196,18 @@ final class LivePanel extends JPanel {
     void refresh() {
         startAgainIfNew();
         double alt = graph.smoothed();
-        altitude.setText(Double.isNaN(alt) ? "-"
-                : String.format(Locale.ROOT, "%.1f m (%.0f ft)", alt, alt * FEET_PER_METRE));
-        climb.setText(text("%+.2f m/s", shown.vario()));
-        deviation.setText(text("%.3f m", graph.deviation()));
-        pressure.setText(text("%.0f Pa", shown.pressure()));
-        temperature.setText(text("%.1f \u00b0C", shown.temperature()));
-        String volts = text("%.2f V", shown.volts());
-        String percent = text("%.0f%%", shown.percent());
-        battery.setText(percent.equals("-") ? volts : volts.equals("-") ? percent : volts + " (" + percent + ")");
-        rate.setText(vario.settings() == null ? "" : text("%.1f readings/s", 1 / interval()));
-        graph.repaint();
-    }
-
-    private static String text(String format, double value) {
-        return Double.isNaN(value) ? "-" : String.format(Locale.ROOT, format, value);
+        altitude.show("%.1f", alt, "m", String.format(Locale.ROOT, "%.0f ft", alt * FEET_PER_METRE));
+        climb.show("%+.2f", shown.vario(), "m/s", "");
+        climb.value.setForeground(shown.vario() >= CLIMBING ? Theme.color("climb") : getForeground());
+        deviation.show("%.3f", graph.deviation(), "m", "");
+        pressure.show("%.0f", shown.pressure(), "Pa", "");
+        temperature.show("%.1f", shown.temperature(), "\u00b0C", "");
+        if (Double.isNaN(shown.volts())) {
+            battery.show("%.0f", shown.percent(), "%", "");
+        } else {
+            battery.show("%.2f", shown.volts(), "V", Double.isNaN(shown.percent()) ? ""
+                    : String.format(Locale.ROOT, "%.0f%%", shown.percent()));
+        }
+        rate.setText(vario.settings() == null ? "" : String.format(Locale.ROOT, "%.1f readings/s", 1 / vario.interval()));
     }
 }

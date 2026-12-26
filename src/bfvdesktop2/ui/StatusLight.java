@@ -1,7 +1,6 @@
 package bfvdesktop2.ui;
 
 import javax.swing.Icon;
-import java.awt.Color;
 import java.awt.Component;
 import java.awt.Graphics;
 import java.awt.Graphics2D;
@@ -10,14 +9,15 @@ import java.awt.RenderingHints;
 /** A small round light: green for connected, grey for not. */
 enum StatusLight implements Icon {
 
-    ON(new Color(40, 170, 70)),
-    OFF(new Color(190, 190, 190));
+    ON("lightOn"),
+    OFF("lightOff");
 
-    private static final int SIZE = 14;
+    private static final int SIZE = 18;
+    private static final int RING = 4;
 
-    private final Color color;
+    private final String color;
 
-    StatusLight(Color color) {
+    StatusLight(String color) {
         this.color = color;
     }
 
@@ -25,10 +25,10 @@ enum StatusLight implements Icon {
     public void paintIcon(Component c, Graphics g, int x, int y) {
         Graphics2D g2 = (Graphics2D) g.create();
         g2.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_ON);
-        g2.setColor(color);
-        g2.fillOval(x + 1, y + 1, SIZE - 3, SIZE - 3);
-        g2.setColor(color.darker());
-        g2.drawOval(x + 1, y + 1, SIZE - 3, SIZE - 3);
+        g2.setColor(Theme.color(color + "Ring"));
+        g2.fillOval(x, y, SIZE, SIZE);
+        g2.setColor(Theme.color(color));
+        g2.fillOval(x + RING, y + RING, SIZE - 2 * RING, SIZE - 2 * RING);
         g2.dispose();
     }
 

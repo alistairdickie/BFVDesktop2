@@ -1,8 +1,8 @@
 # BFVDesktop2
 
-Desktop app for BlueFly varios with firmware v22 to v26. Connect over USB to change every setting, watch live readings, download IGC flights and send commands.
+Desktop app for Bluefly varios with firmware v22 to v26. Connect over USB to change every setting, watch live readings, download IGC flights and send commands.
 
-**Version 2.0.0**, released 26 December 2026.
+**Version 2.1.0**, released 27 December 2026.
 
 ## Install it
 
@@ -27,6 +27,8 @@ On **Linux** you also need permission to use serial ports. Run `sudo usermod -aG
 
 Plug in the vario, turn it on and click **Connect**. The **Help** button in the app explains the rest; the same page is in [help.html](src/bfvdesktop2/ui/help.html).
 
+**Preferences** has two themes, Daylight and Night, or the app can match your computer's light or dark setting.
+
 ## Good to know
 
 - A changed setting works at once, but the vario stores it only when it restarts or sleeps. **Save to vario** restarts it.
@@ -43,4 +45,7 @@ Plug in the vario, turn it on and click **Connect**. The **Help** button in the 
 
 BFVDesktop2 is under the [MIT licence](LICENSE).
 
-Uses [jSerialComm](https://fazecast.github.io/jSerialComm/) 2.11.4 (in `lib/`), under the [Apache 2.0 licence](lib/jSerialComm-LICENSE.txt).
+Uses these libraries (in `lib/`), both under the Apache 2.0 licence:
+
+- [jSerialComm](https://fazecast.github.io/jSerialComm/) 2.11.4, for the serial ports ([licence](lib/jSerialComm-LICENSE.txt))
+- [FlatLaf](https://www.formdev.com/flatlaf/) 3.8, for the look ([licence](lib/FlatLaf-LICENSE.txt))

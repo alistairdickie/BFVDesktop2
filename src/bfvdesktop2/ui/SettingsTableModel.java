@@ -12,6 +12,7 @@ import java.util.function.BiConsumer;
 /** Every setting, with the vario's value and the default. Only the value can be edited. */
 final class SettingsTableModel extends AbstractTableModel {
 
+    static final int NAME = 1;
     static final int VALUE = 2;
     private static final String[] COLUMNS = {"Group", "Setting", "Value", "Default", "Description", "Code"};
 
@@ -81,7 +82,7 @@ final class SettingsTableModel extends AbstractTableModel {
         Setting s = setting(row);
         return switch (column) {
             case 0 -> groupName(s.group());
-            case 1 -> s.name();
+            case NAME -> s.name();
             case VALUE -> raw(s) == null ? "" : s.showRaw(raw(s));
             case 3 -> defaultRaw(s) == null ? "" : s.showRaw(defaultRaw(s));
             case 4 -> s.description();

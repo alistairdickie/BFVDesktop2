@@ -67,19 +67,22 @@ public final class DeviceTest {
         check(file.problems().size() == 2 && file.values().equals(java.util.Map.of("BFQ", "900")), "bad file lines");
 
         LiveData d = new LiveData();
-        check(d.accept("$LK8EX1,93825,99999,-1,27.0,3.81,*0C", 101325), "LK8EX1 from a real vario");
+        check(d.accept("$LK8EX1,93825,99999,-1,27.0,3.81,*0C"), "LK8EX1 from a real vario");
         check(near(d.altitude(), 643.6, 1) && near(d.vario(), -0.01, 1e-9) && near(d.volts(), 3.81, 1e-9), "LK8EX1 values");
-        check(!d.accept("$LK8EX1,93826,99999,-1,27.0,3.81,*0C", 101325), "bad checksum");
+        check(!d.accept("$LK8EX1,93826,99999,-1,27.0,3.81,*0C"), "bad checksum");
+        climbs(0.02);
+        climbs(0.1);
+        climbs(0.2);
         d = new LiveData();
-        check(d.accept("PRS 18BCD", 101325) && near(d.altitude(), 0, 0.01), "PRS at sea level");
-        check(!d.accept("BAT 0ED8", 101325) && near(d.volts(), 3.8, 1e-9), "BAT");
-        check(!d.accept("PRS", 101325) && !d.accept("$*", 101325) && !d.accept("", 101325), "damaged lines");
+        check(d.accept("PRS 18BCD") && near(d.altitude(), 0, 0.01), "PRS at sea level");
+        check(!d.accept("BAT 0ED8") && near(d.volts(), 3.8, 1e-9), "BAT");
+        check(!d.accept("PRS") && !d.accept("$*") && !d.accept(""), "damaged lines");
         for (String body : new String[]{"BFV,101325,150,21.50,80,", "BFX,101325.00,150,21.50,80,,3.90,"}) {
             d = new LiveData();
-            check(d.accept(sentence(body), 101325) && near(d.vario(), 1.5, 1e-9) && d.percent() == 80, body);
+            check(d.accept(sentence(body)) && near(d.vario(), 1.5, 1e-9) && d.percent() == 80, body);
         }
         check(near(d.volts(), 3.9, 1e-9), "BFX volts");
-        check(d.accept(sentence("LXWP0,N,,812.5,-1.25,,,,,,,,"), 101325) && d.altitude() == 812.5, "LXWP0");
+        check(d.accept(sentence("LXWP0,N,,812.5,-1.25,,,,,,,,")) && d.altitude() == 812.5, "LXWP0");
 
         igc();
         System.out.println("DeviceTest passed");
@@ -128,6 +131,36 @@ public final class DeviceTest {
 
     private static String sentence(String body) {
         return String.format("$%s*%02X", body, LiveData.checksum(body));
+    }
+
+    /** Pressure alone must give the climb rate, soon after it changes and with realistic noise. */
+    private static void climbs(double interval) {
+        LiveData d = new LiveData();
+        d.configure(101325, interval, 0.1);
+        java.util.Random random = new java.util.Random(1);
+        double altitude = 600;
+        for (double rate : new double[]{0, 2, -3, 0}) {
+            double sum = 0;
+            int n = 0;
+            for (double t = 0; t < 20; t += interval) {
+                altitude += rate * interval;
+                double pascals = 101325 * Math.pow(1 - (altitude + random.nextGaussian() * 0.11) / 44301.59796, 1 / 0.190284);
+                check(d.accept(String.format("PRS %X", Math.round(pascals))), "PRS");
+                if (t >= 8) {
+                    check(near(d.vario(), rate, 0.5), "climb " + rate + " every " + interval + " s: " + d.vario());
+                    sum += d.vario();
+                    n++;
+                }
+            }
+            check(near(sum / n, rate, 0.05), "average climb " + rate + ": " + sum / n);
+        }
+        double before = d.altitude();
+        d.configure(102325, interval, 0.1);
+        d.accept("PRS 18000");
+        d.accept("PRS 18000");
+        check(d.altitude() != before && near(d.vario(), 0, 0.01), "a new QNH is not a climb");
+        d.accept(sentence("BFV,101325,150,21.50,80,"));
+        check(near(d.vario(), 1.5, 1e-9), "the vario's own climb rate is used if it sends one");
     }
 
     private static boolean near(double a, double b, double within) {

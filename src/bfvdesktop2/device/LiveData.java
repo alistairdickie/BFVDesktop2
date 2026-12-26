@@ -3,11 +3,23 @@ package bfvdesktop2.device;
 /**
  * Live readings, from whichever output mode the vario is using. Each is NaN
  * until received.
+ *
+ * Some output modes send only pressure. The climb rate is then worked out here,
+ * the way the vario does it.
  */
 public final class LiveData {
 
     /** Standard pressure, used until the vario's own QNH is known. */
     public static final double STANDARD_QNH = 101325;
+
+    /** The firmware's defaults, used until the vario's settings are known. */
+    static final double DEFAULT_INTERVAL = 0.1;
+    static final double DEFAULT_NOISE = 0.1;
+
+    private double qnh = STANDARD_QNH;
+    private double interval = DEFAULT_INTERVAL;
+    private double noise = DEFAULT_NOISE;
+    private KalmanFilter filter = new KalmanFilter(); // used while the vario sends only pressure
 
     private double pressure = Double.NaN;
     private double altitude = Double.NaN;
@@ -17,26 +29,41 @@ public final class LiveData {
     private double percent = Double.NaN;
 
     /**
+     * Use the vario's own settings.
+     *
+     * @param qnh      pascals, used to turn pressure into altitude
+     * @param interval seconds between readings
+     * @param noise    positionNoise
+     */
+    void configure(double qnh, double interval, double noise) {
+        if (qnh != this.qnh || interval != this.interval || noise != this.noise) {
+            this.qnh = qnh;
+            this.interval = interval;
+            this.noise = noise;
+            filter = new KalmanFilter(); // or the change would look like a climb
+        }
+    }
+
+    /**
      * Read one line from the vario.
      *
-     * @param qnh pascals, used to turn pressure into altitude
      * @return true if it held a new altitude
      */
-    public boolean accept(String line, double qnh) {
+    public boolean accept(String line) {
         try {
-            return line.startsWith("$") ? acceptSentence(line, qnh) : acceptPlain(line, qnh);
+            return line.startsWith("$") ? acceptSentence(line) : acceptPlain(line);
         } catch (NumberFormatException | ArrayIndexOutOfBoundsException e) {
             return false; // a damaged line; the next one will do
         }
     }
 
-    private boolean acceptPlain(String line, double qnh) {
+    private boolean acceptPlain(String line) {
         String[] f = line.trim().split(" ");
         switch (f[0]) {
             case "PRS", "_PRS":
-                return pressure(Integer.parseInt(f[1], 16), qnh);
+                return pressureOnly(Integer.parseInt(f[1], 16));
             case "PRX":
-                return pressure(Double.parseDouble(f[1]), qnh);
+                return pressureOnly(Double.parseDouble(f[1]));
             case "TMP":
                 temperature = Integer.parseInt(f[1]) / 10.0;
                 return false;
@@ -51,11 +78,12 @@ public final class LiveData {
         }
     }
 
-    private boolean acceptSentence(String line, double qnh) {
+    private boolean acceptSentence(String line) {
         int star = line.lastIndexOf('*');
         if (star < 0 || Integer.parseInt(line.substring(star + 1).trim(), 16) != checksum(line.substring(1, star))) {
             return false;
         }
+        filter = new KalmanFilter(); // start again if the vario changes to pressure only
         String[] f = line.substring(1, star).split(",", -1);
         switch (f[0]) {
             case "LK8EX1": // pressure, altitude, vario cm/s, temperature, battery
@@ -67,7 +95,7 @@ public final class LiveData {
                 } else if (battery != 999) { // 999 = none
                     volts = battery;
                 }
-                return pressure(Double.parseDouble(f[1]), qnh);
+                return pressure(Double.parseDouble(f[1]));
             case "BFV", "BFX": // pressure, vario cm/s, temperature, battery %, [pitot, volts]
                 vario = Double.parseDouble(f[2]) / 100;
                 temperature = Double.parseDouble(f[3]);
@@ -75,7 +103,7 @@ public final class LiveData {
                 if (f[0].equals("BFX") && !f[6].isEmpty()) {
                     volts = Double.parseDouble(f[6]);
                 }
-                return pressure(Double.parseDouble(f[1]), qnh);
+                return pressure(Double.parseDouble(f[1]));
             case "LXWP0": // logger, airspeed, altitude, vario m/s
                 vario = Double.parseDouble(f[4]);
                 altitude = Double.parseDouble(f[3]);
@@ -89,7 +117,16 @@ public final class LiveData {
         }
     }
 
-    private boolean pressure(double pascals, double qnh) {
+    private boolean pressureOnly(double pascals) {
+        if (!pressure(pascals)) {
+            return false;
+        }
+        filter.update(altitude, noise, interval);
+        vario = filter.climb();
+        return true;
+    }
+
+    private boolean pressure(double pascals) {
         if (pascals < 1000 || pascals > 200000) {
             return false;
         }
@@ -118,7 +155,7 @@ public final class LiveData {
         return altitude;
     }
 
-    /** Metres per second. */
+    /** Metres per second, from the vario or worked out from its pressure readings. */
     public double vario() {
         return vario;
     }

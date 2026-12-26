@@ -15,7 +15,7 @@ import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
 /**
- * Lists the serial ports: BlueFlys on USB first, then other USB ports, any
+ * Lists the serial ports: Blueflys on USB first, then other USB ports, any
  * others, and last Bluetooth.
  *
  * On Windows the list comes from the registry, not from jSerialComm. A paired
@@ -44,7 +44,7 @@ public final class UsbPorts {
     public static List<UsbPort> list() {
         boolean windows = System.getProperty("os.name").toLowerCase(Locale.ROOT).startsWith("windows");
         List<UsbPort> ports = windows ? listWindows() : listOther();
-        ports.sort(Comparator.comparing((UsbPort p) -> !p.maybeBlueFly())
+        ports.sort(Comparator.comparing((UsbPort p) -> !p.maybeBluefly())
                 .thenComparing(UsbPort::bluetooth)
                 .thenComparing(p -> p.vid() < 0)
                 .thenComparing(p -> p.description().equals(INCOMING))

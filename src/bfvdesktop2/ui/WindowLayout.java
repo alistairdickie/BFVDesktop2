@@ -18,7 +18,7 @@ final class WindowLayout {
 
     private final JFrame frame;
     private final Preferences prefs;
-    private final JSplitPane sides;  // settings | live readings
+    private final JSplitPane sides;  // commands and settings | live readings
     private final JSplitPane levels; // those above the log
     private boolean saving = true;
     private Rectangle normal;        // position and size when not maximized

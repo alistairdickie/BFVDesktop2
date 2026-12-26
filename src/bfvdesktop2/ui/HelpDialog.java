@@ -10,10 +10,10 @@ import javax.swing.JLabel;
 import javax.swing.JOptionPane;
 import javax.swing.JScrollPane;
 import javax.swing.JTextArea;
+import javax.swing.UIManager;
 import javax.swing.event.HyperlinkEvent;
 import java.awt.BorderLayout;
 import java.awt.Desktop;
-import java.awt.Font;
 import java.io.IOException;
 import java.io.InputStream;
 import java.net.URI;
@@ -30,7 +30,7 @@ final class HelpDialog extends JDialog {
         super(owner, AppInfo.NAME + " help");
         JLabel version = new JLabel(AppInfo.NAME + " version " + AppInfo.VERSION
                 + ", released " + AppInfo.RELEASED);
-        version.setFont(version.getFont().deriveFont(Font.BOLD));
+        Theme.style(version, "heading");
         version.setBorder(BorderFactory.createEmptyBorder(10, 12, 10, 12));
         add(version, BorderLayout.NORTH);
 
@@ -38,7 +38,7 @@ final class HelpDialog extends JDialog {
         page.setEditable(false);
         page.setContentType("text/html");
         page.putClientProperty(JEditorPane.HONOR_DISPLAY_PROPERTIES, true); // use the font below
-        page.setFont(version.getFont().deriveFont(Font.PLAIN, 13f));
+        page.setFont(UIManager.getFont("defaultFont"));
         page.setBorder(BorderFactory.createEmptyBorder(4, 12, 12, 12));
         page.setText(helpText());
         page.setCaretPosition(0);

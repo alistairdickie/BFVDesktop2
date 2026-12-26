@@ -4,7 +4,7 @@ See the [README](README.md) for installing and using the app, and the [feature l
 
 ## Set up in IntelliJ
 
-You need [IntelliJ IDEA](https://www.jetbrains.com/idea/download/) and Git. There is no Maven or Gradle: the one library the app needs is in `lib/`.
+You need [IntelliJ IDEA](https://www.jetbrains.com/idea/download/) and Git. There is no Maven or Gradle: the two libraries the app needs are in `lib/`.
 
 1. In IntelliJ, choose **File > New > Project from Version Control**, enter `https://github.com/alistairdickie/BFVDesktop2.git` and click **Clone**.
 2. Open **File > Project Structure > Project** and choose a Java 21 **SDK**. If you do not have one, choose **Download JDK** there and pick version 21, such as Eclipse Temurin. The project expects the name `temurin-21`; with any other name, just select yours.
@@ -38,8 +38,14 @@ This app was built by vibe coding: describing what was wanted to Claude Opus, tr
 | `.device` | `Vario` | Everything sent to and learned from the vario |
 | | `Settings`, `Setting` | All 39 settings: limits, defaults, conversion |
 | | `SettingsReport`, `FirmwareVersion`, `LiveData` | Read what the vario sends |
+| | `KalmanFilter` | Climb rate from pressure, for output modes that do not send it |
 | | `SettingsFile`, `Command`, `IgcFlights` | Settings files, commands, flight downloads |
 | `.ui` | `MainWindow` and its panels, `FlightsDialog`, `PreferencesDialog`, `HelpDialog` | The windows |
+| | `Theme`, `Card` | The Daylight and Night themes, and the rounded panels |
+
+## Themes
+
+The look comes from [FlatLaf](https://www.formdev.com/flatlaf/) and three files in `src/bfvdesktop2/ui/`: `FlatLightLaf.properties` holds Daylight's colours, `FlatDarkLaf.properties` holds Night's, and `FlatLaf.properties` holds the sizes and shapes they share. Change a colour there, not in the code, and check both themes. Names starting with `BFV.` are the app's own; the code gets them with `Theme.color`.
 
 ## Checks
 
@@ -47,8 +53,8 @@ Run `main` in `UsbPortsTest`, `DeviceTest` and `AltitudeGraphTest` (in `test/`).
 
 ## New release
 
-1. Change the version and date in `AppInfo.java` and at the top of `README.md`, then commit and push.
-2. Tag that commit with the version, such as `v2.0.1`, and push the tag. GitHub builds every download ([release.yml](.github/workflows/release.yml)) and puts them in a draft release.
-3. Check the draft on the Releases page and publish it.
+1. Run the checks above and try the app with a vario. Pushing the tag in step 3 publishes the release.
+2. Change the version and date in `AppInfo.java` and at the top of `README.md`, then commit and push.
+3. Tag that commit with the version, such as `v2.1.1`, and push the tag. GitHub builds every download ([release.yml](.github/workflows/release.yml)) and publishes them on the Releases page if every build passes.
 
 To package only for the computer you are on, run `java packaging/Package.java` with a JDK 21. On Windows this needs WiX 3; adding `app-image` makes a folder with the app instead, without it.

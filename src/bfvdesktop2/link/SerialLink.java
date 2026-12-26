@@ -43,7 +43,7 @@ public final class SerialLink {
     private volatile SerialPort port; // non-null while connected
     private String lastProblem;       // already reported, so retries do not repeat it
 
-    /** @param wantedPort port name, or null for the first port that looks like a BlueFly */
+    /** @param wantedPort port name, or null for the first port that looks like a Bluefly */
     public SerialLink(String wantedPort, int baud, Listener listener) {
         this.wantedPort = wantedPort;
         this.baud = baud;
@@ -92,7 +92,7 @@ public final class SerialLink {
             UsbPort found = findPort();
             if (found == null) {
                 problem = wantedPort == null
-                        ? "BlueFly not found. Is it plugged in?"
+                        ? "Bluefly not found. Is it plugged in?"
                         : wantedPort + " not found. Is it plugged in?";
             } else {
                 problem = connect(found);
@@ -107,7 +107,7 @@ public final class SerialLink {
 
     private UsbPort findPort() {
         for (UsbPort p : UsbPorts.list()) {
-            if (wantedPort == null ? p.maybeBlueFly() : p.name().equalsIgnoreCase(wantedPort)) {
+            if (wantedPort == null ? p.maybeBluefly() : p.name().equalsIgnoreCase(wantedPort)) {
                 return p;
             }
         }

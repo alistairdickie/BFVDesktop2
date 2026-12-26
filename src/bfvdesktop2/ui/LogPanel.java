@@ -2,24 +2,21 @@ package bfvdesktop2.ui;
 
 import bfvdesktop2.device.Vario;
 
-import javax.swing.BorderFactory;
 import javax.swing.Box;
 import javax.swing.JButton;
 import javax.swing.JCheckBox;
 import javax.swing.JLabel;
 import javax.swing.JMenuItem;
 import javax.swing.JOptionPane;
-import javax.swing.JPanel;
 import javax.swing.JPopupMenu;
 import javax.swing.JScrollPane;
 import javax.swing.JTextArea;
 import javax.swing.JTextField;
 import javax.swing.text.BadLocationException;
 import java.awt.BorderLayout;
-import java.awt.Font;
 
 /** Everything sent and received, and a box for sending raw text. */
-final class LogPanel extends JPanel {
+final class LogPanel extends Card {
 
     private static final int MAX_CHARS = 200_000;
 
@@ -30,11 +27,10 @@ final class LogPanel extends JPanel {
     private final JButton send = new JButton("Send");
 
     LogPanel(Vario vario) {
-        super(new BorderLayout(0, 4));
+        super(new BorderLayout(0, 8));
         this.vario = vario;
-        setBorder(BorderFactory.createTitledBorder("Serial log"));
         log.setEditable(false);
-        log.setFont(new Font(Font.MONOSPACED, Font.PLAIN, 12));
+        Theme.style(log, "monospaced");
         JMenuItem copy = new JMenuItem("Copy");
         copy.addActionListener(e -> log.copy());
         JPopupMenu menu = new JPopupMenu();
@@ -46,9 +42,10 @@ final class LogPanel extends JPanel {
                 + "a trailing < sends a line feed, and # starts bytes in hex");
         input.addActionListener(e -> send());
         send.addActionListener(e -> send());
+        add(SettingsPanel.row(Theme.style(new JLabel("Serial log"), "heading"), Box.createHorizontalGlue(), stream,
+                SettingsPanel.gap(), clear), BorderLayout.NORTH);
         add(new JScrollPane(log), BorderLayout.CENTER);
-        add(SettingsPanel.row(new JLabel("Raw send: "), input, SettingsPanel.gap(), send,
-                Box.createHorizontalStrut(20), stream, SettingsPanel.gap(), clear), BorderLayout.SOUTH);
+        add(SettingsPanel.row(new JLabel("Raw send  "), input, SettingsPanel.gap(), send), BorderLayout.SOUTH);
         refresh();
     }
 

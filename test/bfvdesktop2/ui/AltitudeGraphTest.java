@@ -6,6 +6,7 @@ import java.awt.image.BufferedImage;
 public final class AltitudeGraphTest {
 
     public static void main(String[] args) {
+        Theme.apply(false);
         AltitudeGraph g = new AltitudeGraph();
         g.setSize(400, 300);
         g.setSeconds(60);
@@ -34,32 +35,65 @@ public final class AltitudeGraphTest {
         g.clear();
         check(g.shownCount() == 0, "cleared");
         scrolls();
+        glides(0.2, 1);
+        glides(0.2, 1.05);
+        glides(0.02, 0.95);
+        glides(1, 1);
         System.out.println("AltitudeGraphTest passed (longest graph draws in " + ms + " ms)");
     }
 
     /** A step in altitude must move left by the same amount for every new reading. */
     private static void scrolls() {
+        int raw = Theme.color(AltitudeGraph.RAW).getRGB();
         AltitudeGraph g = new AltitudeGraph();
         g.setSize(656, 300); // 600 pixels of graph for 60 s, so 2 pixels a reading
         for (int i = 0; i < 400; i++) {
             g.add(i < 390 ? 600 : 610, 0.2);
         }
-        int before = edge(g);
+        int before = edge(g, raw);
         for (int i = 1; i <= 100; i++) {
             g.add(610, 0.2);
-            check(before - edge(g) == 8 * i, "even scrolling after " + i);
+            check(before - edge(g, raw) == 8 * i, "even scrolling after " + i);
         }
     }
 
+    /**
+     * Readings that arrive up to 40 ms early or late, from a vario whose clock runs
+     * at another speed, must still scroll evenly. Then the readings stop.
+     */
+    private static void glides(double interval, double clock) {
+        String what = interval + " s, clock x " + clock;
+        AltitudeGraph g = new AltitudeGraph();
+        g.setSize(656, 300);
+        java.util.Random random = new java.util.Random(1);
+        double frame = 0.016;
+        double due = 0;
+        int sent = 0;
+        for (double t = 0; t < 90; t += frame) {
+            while (t >= due) {
+                g.add(600, interval);
+                sent++;
+                due = sent * interval / clock + random.nextDouble(-0.04, 0.04);
+            }
+            double before = g.edge();
+            g.frame(frame);
+            double speed = (g.edge() - before) / frame / clock;
+            check(t < 45 || Math.abs(speed - 1) < 0.06, "even gliding, " + what + ": speed " + speed + " at " + t);
+        }
+        for (int i = 0; i < 200; i++) {
+            g.frame(frame);
+        }
+        check(Math.abs(g.edge() - (sent - 1) * interval) < 1e-6, "stops at the last reading, " + what);
+    }
+
     /** Where the raw line steps up, in quarter pixels: the leftmost raw-coloured point part way up. */
-    private static int edge(AltitudeGraph g) {
+    private static int edge(AltitudeGraph g, int raw) {
         BufferedImage image = new BufferedImage(656 * 4, 300, BufferedImage.TYPE_INT_RGB);
         java.awt.Graphics2D g2 = image.createGraphics();
         g2.scale(4, 1); // so the thin line covers whole pixels and keeps its colour
         g.paint(g2);
         for (int x = 60 * 4; x < 650 * 4; x++) {
-            java.awt.Color c = new java.awt.Color(image.getRGB(x, 100));
-            if (c.getRed() <= AltitudeGraph.RAW.getRed() + 5 && Math.abs(c.getRed() - c.getBlue()) < 10) {
+            if (image.getRGB(x, 100) == raw) {
                 return x;
             }
         }

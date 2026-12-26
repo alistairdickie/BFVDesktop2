@@ -11,12 +11,12 @@ package bfvdesktop2.link;
  */
 public record UsbPort(String name, String description, int vid, int pid, boolean bluetooth) {
 
-    /** The FTDI chip used on every BlueFly. Other products use the same IDs. */
+    /** The FTDI chip used on every Bluefly. Other products use the same IDs. */
     public static final int BLUEFLY_VID = 0x0403;
     public static final int BLUEFLY_PID = 0x6015;
 
-    /** True if the USB IDs match the BlueFly's chip. It is only probably a vario. */
-    public boolean maybeBlueFly() {
+    /** True if the USB IDs match the Bluefly's chip. It is only probably a vario. */
+    public boolean maybeBluefly() {
         return vid == BLUEFLY_VID && pid == BLUEFLY_PID;
     }
 
@@ -28,7 +28,7 @@ public record UsbPort(String name, String description, int vid, int pid, boolean
         return new UsbPort(name, description, -1, -1, true);
     }
 
-    /** What to call a port that is not a BlueFly's own. */
+    /** What to call a port that is not a Bluefly's own. */
     private static String describe(int vid, int pid) {
         if (vid < 0) {
             return "Serial port";
@@ -45,6 +45,6 @@ public record UsbPort(String name, String description, int vid, int pid, boolean
 
     @Override
     public String toString() {
-        return name + "  " + (maybeBlueFly() ? "BlueFly" : description);
+        return name + "  " + (maybeBluefly() ? "Bluefly" : description);
     }
 }

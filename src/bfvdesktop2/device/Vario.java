@@ -25,7 +25,11 @@ import java.util.Set;
  */
 public final class Vario {
 
+    /** The status until the first try to connect succeeds or fails. */
+    public static final String LOOKING = "Looking for the vario...";
+
     private static final String GET_SETTINGS = "$BST*";
+    private static final double OUTPUT_STEP = 0.02; // seconds for each 1 of outputFrequency
     private static final int ASK_EVERY_MS = 1500;
     private static final int MAX_ASKS = 4;
     /** The vario's command buffer holds only 84 characters, so commands are spaced out. */
@@ -75,12 +79,12 @@ public final class Vario {
         this.listener = listener;
     }
 
-    /** @param port port name, or null to find the BlueFly by its USB ID */
+    /** @param port port name, or null to find the Bluefly by its USB ID */
     public void connect(String port, int baud) {
         disconnect();
         this.port = port;
         this.baud = baud;
-        status = "Looking for the vario...";
+        status = LOOKING;
         LinkListener linkListener = new LinkListener();
         link = new SerialLink(port, baud, linkListener);
         linkListener.owner = link;
@@ -214,6 +218,15 @@ public final class Vario {
         return status;
     }
 
+    /** The port asked for, or null to find the Bluefly by its USB ID. */
+    public String port() {
+        return port;
+    }
+
+    public int baud() {
+        return baud;
+    }
+
     /** Null until the vario has reported it. */
     public FirmwareVersion version() {
         return version;
@@ -226,6 +239,12 @@ public final class Vario {
 
     public LiveData live() {
         return live;
+    }
+
+    /** Seconds between live readings, as set on the vario. */
+    public double interval() {
+        int setting = settings == null ? 0 : settings.raw("BOF");
+        return setting > 0 ? setting * OUTPUT_STEP : LiveData.DEFAULT_INTERVAL;
     }
 
     private void forget() {
@@ -292,9 +311,9 @@ public final class Vario {
             failed.addAll(unconfirmed.keySet());
             unconfirmed.clear();
             status = settings != null ? "The vario has stopped answering"
-                    : receiving ? "Receiving at " + baud + " baud, but no BlueFly settings yet. If the live readings "
+                    : receiving ? "Receiving at " + baud + " baud, but no Bluefly settings yet. If the live readings "
                     + "work, wait: TTL GPS models ignore commands for 60 seconds after turning on"
-                    : "The port is open but no BlueFly is answering at " + baud
+                    : "The port is open but no Bluefly is answering at " + baud
                     + " baud. Check that it is turned on, and the baud rate.";
             listener.varioChanged();
             return;
@@ -307,7 +326,7 @@ public final class Vario {
         status = detail;
         connected = state == SerialLink.State.CONNECTED;
         bluetooth = connected && found.bluetooth();
-        adapter = connected && !bluetooth && !found.maybeBlueFly();
+        adapter = connected && !bluetooth && !found.maybeBluefly();
         receiving = false;
         forget();
         if (connected) {
@@ -342,7 +361,10 @@ public final class Vario {
         } else {
             double qnh = settings != null && settings.raw("BQH") > 0
                     ? settings.raw("BQH") + 80000 : LiveData.STANDARD_QNH;
-            if (live.accept(line, qnh)) {
+            double noise = settings != null && settings.raw("BFK") > 0
+                    ? settings.raw("BFK") / 1000.0 : LiveData.DEFAULT_NOISE;
+            live.configure(qnh, interval(), noise);
+            if (live.accept(line)) {
                 listener.altitudeReceived();
             }
         }

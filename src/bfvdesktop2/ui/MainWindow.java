@@ -16,18 +16,20 @@ import javax.swing.JLabel;
 import javax.swing.JOptionPane;
 import javax.swing.JPanel;
 import javax.swing.JSplitPane;
+import javax.swing.SwingUtilities;
 import javax.swing.event.PopupMenuEvent;
 import javax.swing.event.PopupMenuListener;
 import java.awt.BorderLayout;
 import java.awt.Dimension;
+import java.awt.Graphics;
 import java.awt.event.WindowAdapter;
 import java.awt.event.WindowEvent;
 import java.util.prefs.Preferences;
 
-/** The main window: the connection at the top, then settings, live readings, commands and the log. */
+/** The main window: the connection at the top, then commands, settings, live readings and the log. */
 public final class MainWindow extends JFrame implements Vario.Listener {
 
-    private static final String AUTO = "Find BlueFly automatically";
+    private static final String AUTO = "Find Bluefly automatically";
     private static final Integer[] BAUD_RATES = {9600, 19200, 38400, 57600, 115200};
     private static final int DEFAULT_BAUD = 115200;
     private static final int LOWEST_CUSTOM_BAUD = 300;      // the USB chip's range
@@ -40,8 +42,8 @@ public final class MainWindow extends JFrame implements Vario.Listener {
     private final JCheckBox anyPort = new JCheckBox("Advanced");
     private final JComboBox<Integer> baudBox = new JComboBox<>(BAUD_RATES);
     private final JButton connectButton = new JButton("Connect");
-    private final JButton flightsButton = new JButton("IGC flights...");
-    private final JButton prefsButton = new JButton("Preferences...");
+    private final JButton flightsButton = new JButton("IGC flights");
+    private final JButton prefsButton = new JButton("Preferences");
     private final JButton helpButton = new JButton("Help");
     private final JLabel statusLabel = new JLabel();
     private final SettingsPanel settings;
@@ -52,13 +54,11 @@ public final class MainWindow extends JFrame implements Vario.Listener {
     private final HelpDialog help;
     private final WindowLayout layout;
     private final PreferencesDialog preferences;
-
-    public MainWindow() {
-        this(Preferences.userRoot().node("bfvdesktop2"));
-    }
+    private boolean opening;  // connecting by itself, as the app has just opened
+    private boolean answered; // the vario has reported its version
 
     /** @param prefs where to keep the user's choices */
-    MainWindow(Preferences prefs) {
+    public MainWindow(Preferences prefs) {
         super(AppInfo.NAME + " " + AppInfo.VERSION);
         this.prefs = prefs;
         settings = new SettingsPanel(vario, prefs);
@@ -69,20 +69,34 @@ public final class MainWindow extends JFrame implements Vario.Listener {
         setDefaultCloseOperation(DO_NOTHING_ON_CLOSE);
         add(topPanel(), BorderLayout.NORTH);
 
-        JPanel right = new JPanel(new BorderLayout());
-        right.add(live, BorderLayout.CENTER);
-        right.add(commands, BorderLayout.SOUTH);
-        right.setMinimumSize(new Dimension(420, 200));
-        JSplitPane upper = new JSplitPane(JSplitPane.HORIZONTAL_SPLIT, settings, right);
+        JPanel left = new JPanel(new BorderLayout(0, 12));
+        left.add(commands, BorderLayout.NORTH);
+        left.add(settings, BorderLayout.CENTER);
+        left.setMinimumSize(new Dimension(420, 200));
+        live.setMinimumSize(new Dimension(420, 200));
+        JSplitPane upper = new JSplitPane(JSplitPane.HORIZONTAL_SPLIT, left, live);
         upper.setResizeWeight(0.5);
         JSplitPane split = new JSplitPane(JSplitPane.VERTICAL_SPLIT, upper, log);
         split.setResizeWeight(0.8);
-        add(split, BorderLayout.CENTER);
+        JPanel cards = new JPanel(new BorderLayout());
+        cards.setBorder(BorderFactory.createEmptyBorder(12, 12, 12, 12));
+        cards.add(split);
+        add(cards, BorderLayout.CENTER);
         layout = new WindowLayout(this, prefs, upper, split);
         layout.restore(new Dimension(1280, 850));
         preferences = new PreferencesDialog(this, prefs, layout);
 
         addWindowListener(new WindowAdapter() {
+            @Override
+            public void windowOpened(WindowEvent e) {
+                connectAgain();
+            }
+
+            @Override
+            public void windowActivated(WindowEvent e) {
+                matchComputer();
+            }
+
             @Override
             public void windowClosing(WindowEvent e) {
                 layout.save();
@@ -92,6 +106,20 @@ public final class MainWindow extends JFrame implements Vario.Listener {
             }
         });
         varioChanged();
+    }
+
+    /** The user may have switched the computer between light and dark while in another window. */
+    private void matchComputer() {
+        if (Theme.saved(prefs) == Theme.MATCH) {
+            new Thread(() -> {
+                boolean dark = Theme.MATCH.isDark();
+                SwingUtilities.invokeLater(() -> {
+                    if (Theme.saved(prefs) == Theme.MATCH) {
+                        Theme.apply(dark);
+                    }
+                });
+            }, "theme").start();
+        }
     }
 
     private JPanel topPanel() {
@@ -117,30 +145,38 @@ public final class MainWindow extends JFrame implements Vario.Listener {
             public void popupMenuCanceled(PopupMenuEvent e) {
             }
         });
-        fixWidth(portBox, 230);
+        fixWidth(portBox, 235);
+        portBox.setMinimumSize(new Dimension(130, portBox.getMinimumSize().height));
         fixWidth(baudBox, 100);
         baudBox.setEditable(true);
         baudBox.setSelectedItem(prefs.getInt("baud", DEFAULT_BAUD));
         baudBox.setToolTipText("Choose a rate or type your own");
         connectButton.addActionListener(e -> connectOrDisconnect());
         flightsButton.addActionListener(e -> flights.open());
-        prefsButton.addActionListener(e -> showPreferences());
+        prefsButton.addActionListener(e -> preferences.open());
         prefsButton.setToolTipText("See or delete what the app has saved on this computer");
         helpButton.addActionListener(e -> help.setVisible(true));
         helpButton.setToolTipText("How to use the app, and its version");
 
-        JPanel row = SettingsPanel.row(new JLabel("USB port: "), portBox, anyPort, SettingsPanel.gap(),
-                new JLabel("Baud: "), baudBox, SettingsPanel.gap(), connectButton,
+        Theme.style(connectButton, "primary");
+        JPanel row = SettingsPanel.row(new JLabel("USB port  "), portBox, anyPort, SettingsPanel.gap(),
+                new JLabel("Baud  "), baudBox, SettingsPanel.gap(), connectButton,
                 SettingsPanel.gap(), statusLabel, Box.createHorizontalGlue(), SettingsPanel.gap(), flightsButton, SettingsPanel.gap(),
                 prefsButton, SettingsPanel.gap(), helpButton);
-        row.setBorder(BorderFactory.createEmptyBorder(8, 8, 6, 8));
-        statusLabel.setIconTextGap(6);
-        statusLabel.setMinimumSize(new Dimension(20, 16)); // cut short if there is no room; the tip has it all
-        return row;
-    }
-
-    private void showPreferences() {
-        preferences.open();
+        row.setBorder(BorderFactory.createEmptyBorder(11, 14, 11, 14));
+        statusLabel.setIconTextGap(8);
+        statusLabel.setMinimumSize(new Dimension(105, 18)); // cut short if there is no room; the tip has it all
+        JPanel bar = new JPanel(new BorderLayout()) {
+            @Override
+            protected void paintComponent(Graphics g) {
+                g.setColor(Theme.color("card"));
+                g.fillRect(0, 0, getWidth(), getHeight());
+                g.setColor(Theme.color("line"));
+                g.fillRect(0, getHeight() - 1, getWidth(), 1);
+            }
+        };
+        bar.add(row);
+        return bar;
     }
 
     private static void fixWidth(JComboBox<?> box, int width) {
@@ -151,7 +187,7 @@ public final class MainWindow extends JFrame implements Vario.Listener {
 
     /**
      * Refill the port list and select the named port. In advanced mode it lists
-     * every port and keeps a typed one; otherwise only BlueFlys, or else AUTO.
+     * every port and keeps a typed one; otherwise only Blueflys, or else AUTO.
      */
     private void fillPorts(String select) {
         boolean any = anyPort.isSelected();
@@ -160,7 +196,7 @@ public final class MainWindow extends JFrame implements Vario.Listener {
         portBox.addItem(AUTO);
         Object chosen = any && !select.isEmpty() ? select : AUTO;
         for (UsbPort p : UsbPorts.list()) {
-            if (any || p.maybeBlueFly()) {
+            if (any || p.maybeBluefly()) {
                 portBox.addItem(p);
                 if (p.name().equalsIgnoreCase(select)) {
                     chosen = p;
@@ -180,7 +216,37 @@ public final class MainWindow extends JFrame implements Vario.Listener {
         return item == null || text.equals(AUTO) ? "" : text.split("\\s+")[0];
     }
 
+    /** Try once to connect as last time. Nothing is saved until a vario has answered. */
+    private void connectAgain() {
+        int baud = parseBaud(String.valueOf(baudBox.getSelectedItem()));
+        if (prefs.get("port", null) != null && baud > 0) {
+            opening = true;
+            String port = selectedPort();
+            vario.connect(port.isEmpty() ? null : port, baud);
+        }
+    }
+
+    /** If the vario is not there when the app opens, stop looking so that another port can be chosen. */
+    private void giveUpOpening() {
+        if (opening && vario.isActive() && !vario.isConnected()) {
+            opening = false;
+            vario.disconnect();
+        }
+    }
+
+    /** Keep the port and speed that worked, for next time. Once only, as the user may then delete them. */
+    private void rememberConnection() {
+        boolean before = answered;
+        answered = vario.isConnected() && vario.version() != null;
+        if (answered && !before) {
+            prefs.put("port", vario.port() == null ? "" : vario.port());
+            prefs.putInt("baud", vario.baud());
+            baudBox.setSelectedItem(vario.baud()); // it differs if the user changed the vario's speed
+        }
+    }
+
     private void connectOrDisconnect() {
+        opening = false;
         if (vario.isActive()) {
             if (readyToDisconnect()) {
                 vario.disconnect();
@@ -195,8 +261,6 @@ public final class MainWindow extends JFrame implements Vario.Listener {
             return;
         }
         String port = selectedPort();
-        prefs.put("port", port);
-        prefs.putInt("baud", baud);
         vario.connect(port.isEmpty() ? null : port, baud);
     }
 
@@ -228,6 +292,12 @@ public final class MainWindow extends JFrame implements Vario.Listener {
 
     @Override
     public void varioChanged() {
+        if (vario.isConnected()) {
+            opening = false;
+        } else if (opening && vario.isActive() && !vario.status().equals(Vario.LOOKING)) {
+            SwingUtilities.invokeLater(this::giveUpOpening); // the first try failed
+        }
+        rememberConnection();
         boolean active = vario.isActive();
         connectButton.setText(active ? "Disconnect" : "Connect");
         portBox.setEnabled(!active);
@@ -247,7 +317,6 @@ public final class MainWindow extends JFrame implements Vario.Listener {
 
     /** A green light once the vario answers, with a few words beside it. */
     private void showStatus() {
-        boolean answered = vario.isConnected() && vario.version() != null;
         String text = vario.status();
         if (text.startsWith("Connected")) {
             text = answered ? "Connected" : "Connecting...";

@@ -41,7 +41,7 @@ public final class UsbPortsTest {
                 """;
         String names = """
                 HKEY_LOCAL_MACHINE\\SYSTEM\\Enum\\BTHENUM\\Dev_0000000000A1\\7&2&0&BluetoothDevice_0000000000A1
-                    FriendlyName    REG_SZ    My BlueFly
+                    FriendlyName    REG_SZ    My Bluefly
                 """ + serial + """
                 VID&00010039_PID&5056\\7&1&0&0000000000A2_C00000000
                     FriendlyName    REG_SZ    Standard Serial over Bluetooth link (COM9)
@@ -49,14 +49,14 @@ public final class UsbPortsTest {
         List<UsbPort> ports = UsbPorts.parseWindows(active + "    \\Device\\BthModem1    REG_SZ    COM9\n"
                 + "    \\Device\\BthModem2    REG_SZ    COM9\n", ftdi, usb, bluetooth, names);
         List<String> shown = ports.stream().map(UsbPort::toString).sorted().toList();
-        check(shown.equals(List.of("COM1  Serial port", "COM4  BlueFly", "COM5  Bluetooth (incoming)",
-                "COM9  Bluetooth: My BlueFly or 0000000000A2")), "each port once, USB before Bluetooth: " + shown);
-        ports = ports.stream().filter(UsbPort::maybeBlueFly).toList();
-        check(ports.size() == 1, "one BlueFly");
-        check(ports.get(0).name().equals("COM4") && ports.get(0).maybeBlueFly(), "COM4 is a BlueFly");
+        check(shown.equals(List.of("COM1  Serial port", "COM4  Bluefly", "COM5  Bluetooth (incoming)",
+                "COM9  Bluetooth: My Bluefly or 0000000000A2")), "each port once, USB before Bluetooth: " + shown);
+        ports = ports.stream().filter(UsbPort::maybeBluefly).toList();
+        check(ports.size() == 1, "one Bluefly");
+        check(ports.get(0).name().equals("COM4") && ports.get(0).maybeBluefly(), "COM4 is a Bluefly");
 
         ports = UsbPorts.parseWindows("    \\Device\\USBSER000    REG_SZ    COM3\n", ftdi, usb, "", "");
-        check(ports.size() == 1 && !ports.get(0).maybeBlueFly(), "another USB device is not a BlueFly");
+        check(ports.size() == 1 && !ports.get(0).maybeBluefly(), "another USB device is not a Bluefly");
         ports = UsbPorts.parseWindows("    \\Device\\Serial2    REG_SZ    COM7\n", "", """
                 HKEY_LOCAL_MACHINE\\SYSTEM\\Enum\\USB\\VID_1A86&PID_7523\\5&1\\Device Parameters
                     PortName    REG_SZ    COM7

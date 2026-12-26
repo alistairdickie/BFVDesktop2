@@ -2,7 +2,7 @@
 
 This feature list was generated for vibe coding the app with Claude Opus.
 
-Updated 26 December 2026. The features below are built; see [DEVELOPER.md](DEVELOPER.md) for the code.
+Updated 27 December 2026. The features below are built; see [DEVELOPER.md](DEVELOPER.md) for the code.
 
 **Decided**
 
@@ -134,6 +134,10 @@ So on Windows the app looks up ports and their IDs from Windows itself, and uses
 - Save settings to a file, load them back, and show what differs from the defaults
 - A "save to vario" button that performs the reset, with an explanation
 - Drop-downs for output mode, audio mode and baud rate
+- Daylight and Night themes, or match the computer (added after the first build)
+- The graph glides between readings, still placing them only by `outputFrequency`. It runs up to about one reading behind, so that the next one arrives before it is drawn (added after the first build)
+- Climb rate from pressure alone (`PRS`, `_PRS` and `PRX`), with the firmware's Kalman filter, `positionNoise` and output interval (added after the first build)
+- On opening, one try to connect with the port and baud rate that last worked (added after the first build)
 
 ## 6. BSO in v26
 

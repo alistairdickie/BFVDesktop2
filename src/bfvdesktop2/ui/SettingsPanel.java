@@ -5,7 +5,6 @@ import bfvdesktop2.device.Settings;
 import bfvdesktop2.device.SettingsFile;
 import bfvdesktop2.device.Vario;
 
-import javax.swing.BorderFactory;
 import javax.swing.Box;
 import javax.swing.BoxLayout;
 import javax.swing.DefaultCellEditor;
@@ -27,9 +26,12 @@ import javax.swing.table.DefaultTableCellRenderer;
 import javax.swing.table.TableCellEditor;
 import javax.swing.table.TableRowSorter;
 import java.awt.BorderLayout;
-import java.awt.Color;
 import java.awt.Component;
+import java.awt.Dimension;
 import java.awt.Font;
+import java.awt.Graphics;
+import java.awt.Graphics2D;
+import java.awt.RenderingHints;
 import java.io.File;
 import java.io.IOException;
 import java.util.LinkedHashMap;
@@ -37,10 +39,7 @@ import java.util.Map;
 import java.util.prefs.Preferences;
 
 /** The settings table, with editing, settings files and Save to vario. */
-final class SettingsPanel extends JPanel {
-
-    private static final Color SENDING = new Color(255, 240, 150);
-    private static final Color FAILED = new Color(255, 190, 180);
+final class SettingsPanel extends Card {
 
     private final Vario vario;
     private final Preferences prefs;
@@ -50,24 +49,24 @@ final class SettingsPanel extends JPanel {
     private final JCheckBox changedOnly = new JCheckBox("Changed from default");
     private final JCheckBox advanced = new JCheckBox("Show advanced");
     private final JButton read = new JButton("Read again");
-    private final JButton load = new JButton("Load file...");
-    private final JButton saveFile = new JButton("Save file...");
+    private final JButton load = new JButton("Load file");
+    private final JButton saveFile = new JButton("Save file");
     private final JButton saveToVario = new JButton("Save to vario");
     private final JLabel unsaved = new JLabel();
     private final JLabel firmware = new JLabel();
 
     SettingsPanel(Vario vario, Preferences prefs) {
-        super(new BorderLayout(0, 4));
+        super(new BorderLayout(0, 8));
         this.vario = vario;
         this.prefs = prefs;
         model = new SettingsTableModel(vario, this::edited);
         sorter = new TableRowSorter<>(model);
         table = new SettingsTable();
-        setBorder(BorderFactory.createTitledBorder("Settings"));
         setUpTable();
-        firmware.setFont(firmware.getFont().deriveFont(Font.BOLD));
         JPanel top = new JPanel(new BorderLayout(0, 6));
-        top.add(firmware, BorderLayout.NORTH);
+        top.setOpaque(false);
+        top.add(row(Theme.style(new JLabel("Settings"), "heading"), gap(), Theme.style(firmware, "muted"),
+                Box.createHorizontalGlue(), read), BorderLayout.NORTH);
         top.add(topRow(), BorderLayout.SOUTH);
         add(top, BorderLayout.NORTH);
         add(new JScrollPane(table), BorderLayout.CENTER);
@@ -80,14 +79,13 @@ final class SettingsPanel extends JPanel {
         for (int i = 0; i < model.getColumnCount(); i++) {
             sorter.setSortable(i, false);
         }
-        table.setRowHeight(table.getRowHeight() + 5);
         table.getTableHeader().setReorderingAllowed(false);
-        table.getTableHeader().setFont(table.getTableHeader().getFont().deriveFont(Font.BOLD));
+        Theme.alignHeadings(table);
         table.putClientProperty("terminateEditOnFocusLost", true);
         table.setAutoResizeMode(JTable.AUTO_RESIZE_OFF); // so it scrolls sideways when it does not fit
         int description = Settings.ALL.stream()
-                .mapToInt(s -> table.getFontMetrics(table.getFont()).stringWidth(s.description())).max().orElse(0) + 12;
-        int[] widths = {60, 165, 115, 115, description, 50};
+                .mapToInt(s -> table.getFontMetrics(table.getFont()).stringWidth(s.description())).max().orElse(0) + 24;
+        int[] widths = {72, 185, 115, 105, description, 60};
         for (int i = 0; i < widths.length; i++) {
             table.getColumnModel().getColumn(i).setPreferredWidth(widths[i]);
         }
@@ -98,7 +96,7 @@ final class SettingsPanel extends JPanel {
         changedOnly.addActionListener(e -> filter());
         advanced.setToolTipText("Also show settings this model does not use, and numbers the vario keeps for itself");
         advanced.addActionListener(e -> filter());
-        return row(changedOnly, gap(), advanced, Box.createHorizontalGlue(), read);
+        return row(changedOnly, gap(), gap(), advanced, Box.createHorizontalGlue());
     }
 
     private JPanel bottomRow() {
@@ -107,14 +105,21 @@ final class SettingsPanel extends JPanel {
         saveFile.addActionListener(e -> saveFile());
         saveToVario.addActionListener(e -> saveToVario());
         saveToVario.setToolTipText("The vario only stores its settings when it restarts or goes to sleep");
-        unsaved.setForeground(new Color(170, 80, 0));
-        return row(load, gap(), saveFile, Box.createHorizontalGlue(), unsaved, gap(), saveToVario);
+        Theme.style(unsaved, "warn");
+        Theme.style(saveToVario, "primary");
+        unsaved.setMinimumSize(new Dimension(20, 16)); // cut short if there is no room
+        return row(load, gap(), saveFile, gap(), Box.createHorizontalGlue(), unsaved, gap(), saveToVario);
     }
 
+    /** See-through, to go on a card. */
     static JPanel row(Component... parts) {
         JPanel p = new JPanel();
+        p.setOpaque(false);
         p.setLayout(new BoxLayout(p, BoxLayout.X_AXIS));
         for (Component c : parts) {
+            if (c instanceof JCheckBox box) {
+                box.setOpaque(false);
+            }
             p.add(c);
         }
         return p;
@@ -222,7 +227,7 @@ final class SettingsPanel extends JPanel {
 
     private JFileChooser chooser() {
         JFileChooser c = new JFileChooser(prefs.get("settingsDir", System.getProperty("user.home")));
-        c.setFileFilter(new FileNameExtensionFilter("BlueFly settings (*.bfv)", "bfv"));
+        c.setFileFilter(new FileNameExtensionFilter("Bluefly settings (*.bfv)", "bfv"));
         return c;
     }
 
@@ -373,23 +378,43 @@ final class SettingsPanel extends JPanel {
         }
     }
 
+    /** Shows a value on a coloured patch if it is not the default, is being sent, or was not accepted. */
     private final class Renderer extends DefaultTableCellRenderer {
+
+        private String patch; // the theme colour, or null
+
+        @Override
+        protected void paintComponent(Graphics g) {
+            if (patch != null) {
+                Graphics2D g2 = (Graphics2D) g.create();
+                g2.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_ON);
+                g2.setColor(getBackground());
+                g2.fillRect(0, 0, getWidth(), getHeight());
+                g2.setColor(Theme.color(patch));
+                int width = Math.min(getPreferredSize().width - 6, getWidth() - 3);
+                g2.fillRoundRect(3, 3, width, getHeight() - 6, 12, 12);
+                g2.dispose();
+            }
+            super.paintComponent(g);
+        }
+
         @Override
         public Component getTableCellRendererComponent(JTable t, Object value, boolean selected, boolean focus,
                                                        int row, int column) {
-            Component c = super.getTableCellRendererComponent(t, value, selected, false, row, column);
+            super.getTableCellRendererComponent(t, value, selected, false, row, column);
             Setting s = model.setting(t.convertRowIndexToModel(row));
-            if (column == SettingsTableModel.VALUE && model.differsFromDefault(s)) {
-                c.setFont(c.getFont().deriveFont(Font.BOLD));
+            boolean isValue = column == SettingsTableModel.VALUE;
+            patch = !isValue ? null : vario.isUnconfirmed(s.code()) ? "sending" : vario.hasFailed(s.code()) ? "failed"
+                    : model.differsFromDefault(s) ? "changed" : null;
+            if (isValue && model.differsFromDefault(s)) {
+                setFont(getFont().deriveFont(Font.BOLD));
             }
-            if (!selected || column == SettingsTableModel.VALUE) {
-                Color state = vario.isUnconfirmed(s.code()) ? SENDING : vario.hasFailed(s.code()) ? FAILED : null;
-                c.setBackground(state != null && column == SettingsTableModel.VALUE ? state
-                        : selected ? t.getSelectionBackground() : t.getBackground());
-                c.setForeground(state != null && column == SettingsTableModel.VALUE ? Color.BLACK
-                        : selected ? t.getSelectionForeground() : t.getForeground());
-            }
-            return c;
+            boolean strong = isValue || column == SettingsTableModel.NAME;
+            setForeground(patch != null ? Theme.color(patch + "Text")
+                    : selected ? t.getSelectionForeground() : strong ? t.getForeground() : Theme.color("muted"));
+            setBackground(selected ? t.getSelectionBackground() : t.getBackground());
+            setOpaque(patch == null); // otherwise painted above, under the patch
+            return this;
         }
     }
 }
