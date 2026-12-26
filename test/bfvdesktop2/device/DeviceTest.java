@@ -1,0 +1,164 @@
+package bfvdesktop2.device;
+
+import java.util.HashSet;
+import java.util.List;
+import java.util.Set;
+
+/** Run main; it stops with an error if a check fails. */
+public final class DeviceTest {
+
+    // from printSettings() and defaultSettings[] in BlueFlyVario_v22.X/settings.c
+    private static final String KEYS = "BST BFK BFL BFP BAC BAD BTH BFQ BFI BSQ BSI BFS BOL BOS BRM BVL BOM BOF "
+            + "BQH BRB BPT BUR BLD BR2 BHV BHT BBZ BZT BSM BUP BTT BDM BQS BGL BSN BFN BMP BDC BAM BPN";
+    private static final String VALUES = "SET 13622 100 20 1 1 1 180 1000 100 400 100 200 5 190 100 1000 1 5 "
+            + "21325 51 1 0 0 624 20 3600 0 60 100 0 2000 0 0 1 0 0 50 100 0 ";
+
+    public static void main(String[] args) throws Exception {
+        for (int model = 2; model <= 8; model++) { // as built by the firmware's settings.h
+            check(FirmwareVersion.parse("BFV 22.1 " + model + "79").hasIgc() == (model == 5 || model == 6),
+                    "IGC flights on model " + model);
+        }
+        FirmwareVersion v = FirmwareVersion.parse("BFV 22.2 479");
+        check(v != null && v.supported() && v.model() == 4, "version");
+        check(FirmwareVersion.parse("BFV 12") == null, "old version format");
+        check(!FirmwareVersion.parse("BFV 12.1 38").supported(), "old version not supported");
+
+        SettingsReport r = SettingsReport.parse(KEYS, VALUES + "\"NKN\"");
+        check(r != null && r.values().size() == 39, "39 settings");
+        Set<String> codes = new HashSet<>();
+        for (Setting s : Settings.ALL) {
+            check(codes.add(s.code()), "duplicate " + s.code());
+            if (s.kind() != Setting.Kind.TEXT) {
+                check(r.raw(s.code()) == Settings.defaultRaw(s, v), "default of " + s.code());
+            }
+        }
+        check(codes.equals(r.values().keySet()), "app and firmware have the same settings");
+
+        check(name(KEYS, VALUES + "\"Jo van Berg\"").equals("Jo van Berg"), "name with spaces");
+        check(name(KEYS, VALUES + "\"\"").isEmpty(), "empty name");
+        check(SettingsReport.parse(KEYS, "SET 13622 100 20") == null, "line cut short");
+
+        check(show("BFL", 29).equals("0.29"), "decimal");
+        check(show("BQH", 21325).equals("101325"), "QNH");
+        check(show("BHT", 65535).equals("65535"), "above 32767");
+        check(show("BFP", 0).equals("off"), "on/off");
+
+        for (Setting x : Settings.ALL) { // everything shown can be typed back unchanged
+            if (x.kind() != Setting.Kind.TEXT) {
+                String raw = r.values().get(x.code());
+                check(x.parse(x.show(Integer.parseInt(raw))).equals(raw), "round trip " + x.code());
+                check(x.parse(x.showRaw(raw)).equals(raw), "round trip with unit " + x.code());
+            }
+        }
+        check(parse("BFL", "0.29").equals("29"), "0.29 is not cut to 28");
+        check(parse("BFL", "0,29").equals("29"), "decimal comma");
+        check(parse("BRB", "115200").equals("51") && parse("BR2", "9600").equals("624"), "baud");
+        check(parse("BOM", "8 Serial bridge").equals("8"), "choice");
+        for (String bad : new String[]{"", "abc", "-1", "10.01", "NaN", "1e99"}) {
+            check(refused("BFL", bad), "refuse " + bad);
+        }
+        check(refused("BOM", "7"), "mode 7 is not in the firmware");
+        check(refused("BPN", "a*b") && refused("BPN", "x".repeat(56)) && !refused("BPN", "x".repeat(55)), "name");
+        check(refused("BRB", "0") && refused("BFQ", "99999999999"), "out of range");
+
+        SettingsFile.Loaded file = SettingsFile.parse(SettingsFile.format(v, r));
+        check(file.values().equals(r.values()) && file.problems().isEmpty(), "settings file round trip");
+        file = SettingsFile.parse("BFL=5000\nXYZ=1\nBFQ=900\r\n");
+        check(file.problems().size() == 2 && file.values().equals(java.util.Map.of("BFQ", "900")), "bad file lines");
+
+        LiveData d = new LiveData();
+        check(d.accept("$LK8EX1,93825,99999,-1,27.0,3.81,*0C", 101325), "LK8EX1 from a real vario");
+        check(near(d.altitude(), 643.6, 1) && near(d.vario(), -0.01, 1e-9) && near(d.volts(), 3.81, 1e-9), "LK8EX1 values");
+        check(!d.accept("$LK8EX1,93826,99999,-1,27.0,3.81,*0C", 101325), "bad checksum");
+        d = new LiveData();
+        check(d.accept("PRS 18BCD", 101325) && near(d.altitude(), 0, 0.01), "PRS at sea level");
+        check(!d.accept("BAT 0ED8", 101325) && near(d.volts(), 3.8, 1e-9), "BAT");
+        check(!d.accept("PRS", 101325) && !d.accept("$*", 101325) && !d.accept("", 101325), "damaged lines");
+        for (String body : new String[]{"BFV,101325,150,21.50,80,", "BFX,101325.00,150,21.50,80,,3.90,"}) {
+            d = new LiveData();
+            check(d.accept(sentence(body), 101325) && near(d.vario(), 1.5, 1e-9) && d.percent() == 80, body);
+        }
+        check(near(d.volts(), 3.9, 1e-9), "BFX volts");
+        check(d.accept(sentence("LXWP0,N,,812.5,-1.25,,,,,,,,"), 101325) && d.altitude() == 812.5, "LXWP0");
+
+        igc();
+        System.out.println("DeviceTest passed");
+    }
+
+    private static String[] ended;
+
+    private static void igc() throws Exception {
+        IgcFlights igc = new IgcFlights(new IgcFlights.Listener() {
+            @Override
+            public void flightsChanged() {
+            }
+
+            @Override
+            public void downloadProgress(long bytes) {
+            }
+
+            @Override
+            public void downloadEnded(java.nio.file.Path file, String problem) {
+                ended = new String[]{problem};
+            }
+        });
+        igc.accept("$BFH,3,1,0,3,BFV261226_010203.igc*");
+        igc.accept("$BFH,4,1,1,3,BFV261226_010203.igc*");
+        igc.accept("$BFH,5,2,0,5,../x.igc*");
+        igc.accept("$BFH,bad*");
+        check(igc.flights().size() == 2 && igc.flights().get(0).sectors() == 2, "flights from sectors");
+        check(!IgcFlights.fileName(igc.flights().get(1)).contains("/"), "safe file name");
+
+        java.nio.file.Path dir = java.nio.file.Files.createTempDirectory("bfvtest");
+        java.nio.file.Path file = dir.resolve("a.igc");
+        igc.expectDownload(file);
+        for (String line : new String[]{"noise", "$BFF,1*", "AXBF012", "$XCTOD,1*00", "B1", "$BFF,2,13*"}) {
+            igc.accept(line);
+        }
+        check(ended[0] == null && java.nio.file.Files.readString(file).equals("AXBF012\r\nB1\r\n"), "download");
+        java.nio.file.Path bad = dir.resolve("b.igc");
+        igc.expectDownload(bad);
+        for (String line : new String[]{"$BFF,1*", "B1", "$BFF,2,99*"}) {
+            igc.accept(line);
+        }
+        check(ended[0] != null && !java.nio.file.Files.exists(bad), "short download is not kept");
+        java.nio.file.Files.delete(file);
+        java.nio.file.Files.delete(dir); // fails if a .part file was left behind
+    }
+
+    private static String sentence(String body) {
+        return String.format("$%s*%02X", body, LiveData.checksum(body));
+    }
+
+    private static boolean near(double a, double b, double within) {
+        return Math.abs(a - b) <= within;
+    }
+
+    private static String parse(String code, String typed) {
+        return Settings.find(code).parse(typed);
+    }
+
+    private static boolean refused(String code, String typed) {
+        try {
+            parse(code, typed);
+            return false;
+        } catch (IllegalArgumentException e) {
+            return true;
+        }
+    }
+
+    private static String name(String keys, String values) {
+        return SettingsReport.parse(keys, values).values().get("BPN");
+    }
+
+    private static String show(String code, int raw) {
+        List<Setting> found = Settings.ALL.stream().filter(s -> s.code().equals(code)).toList();
+        return found.get(0).show(raw);
+    }
+
+    private static void check(boolean ok, String what) {
+        if (!ok) {
+            throw new AssertionError(what);
+        }
+    }
+}

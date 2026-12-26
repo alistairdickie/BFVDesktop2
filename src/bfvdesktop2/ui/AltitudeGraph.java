@@ -1,0 +1,202 @@
+package bfvdesktop2.ui;
+
+import javax.swing.JComponent;
+import java.awt.BasicStroke;
+import java.awt.Color;
+import java.awt.Dimension;
+import java.awt.FontMetrics;
+import java.awt.Graphics;
+import java.awt.Graphics2D;
+import java.awt.RenderingHints;
+import java.awt.geom.Path2D;
+import java.util.Locale;
+
+/**
+ * Scrolling graph of altitude over the last few seconds or minutes, newest at
+ * the right: as received, and smoothed.
+ *
+ * Readings are placed by the vario's own output interval, never by when they
+ * arrive, because USB delivers them at uneven times.
+ */
+final class AltitudeGraph extends JComponent {
+
+    static final int LONGEST_SECONDS = 600;
+    static final Color RAW = new Color(200, 200, 200);
+    static final Color SMOOTH = new Color(0, 80, 200);
+
+    private static final int CAPACITY = LONGEST_SECONDS * 50 + 100; // the vario sends at most 50 a second
+    private static final int STATS_SAMPLES = 100;
+    private static final double DAMPING = 0.05; // share of each new altitude in the smoothed one
+    private static final double SMALLEST_RANGE = 1.0; // metres
+    private static final int LEFT = 55;
+    private static final int BELOW = 20;
+
+    private final double[] raw = new double[CAPACITY];
+    private final double[] smooth = new double[CAPACITY];
+    private final double[] times = new double[CAPACITY]; // seconds, on the vario's clock
+    private int count; // altitudes received since clear()
+    private int seconds = 60;
+
+    AltitudeGraph() {
+        setPreferredSize(new Dimension(420, 200));
+        setMinimumSize(new Dimension(200, 120));
+    }
+
+    void clear() {
+        count = 0;
+        repaint();
+    }
+
+    /** How much time to show. */
+    void setSeconds(int seconds) {
+        this.seconds = seconds;
+        repaint();
+    }
+
+    /** @param interval seconds since the reading before, from the vario's output frequency */
+    void add(double altitude, double interval) {
+        times[count % CAPACITY] = count == 0 ? 0 : ago(times, 0) + interval;
+        smooth[count % CAPACITY] = count == 0 ? altitude : smoothed() * (1 - DAMPING) + altitude * DAMPING;
+        raw[count % CAPACITY] = altitude;
+        count++;
+    }
+
+    /** NaN if there is none yet. */
+    double smoothed() {
+        return count == 0 ? Double.NaN : smooth[(count - 1) % CAPACITY];
+    }
+
+    /** Standard deviation of the last 100 altitudes, or NaN if there are too few. */
+    double deviation() {
+        int n = Math.min(count, STATS_SAMPLES);
+        if (n < 2) {
+            return Double.NaN;
+        }
+        double sum = 0;
+        for (int k = 0; k < n; k++) {
+            sum += ago(raw, k);
+        }
+        double mean = sum / n;
+        double squares = 0;
+        for (int k = 0; k < n; k++) {
+            double d = ago(raw, k) - mean;
+            squares += d * d;
+        }
+        return Math.sqrt(squares / (n - 1));
+    }
+
+    /** The value k readings before the newest. */
+    private double ago(double[] data, int k) {
+        return data[(count - 1 - k) % CAPACITY];
+    }
+
+    /** How many readings are on the graph now, with one more to reach the left edge. */
+    int shownCount() {
+        int n = Math.min(count, CAPACITY);
+        for (int k = 0; k < n; k++) {
+            if (ago(times, 0) - ago(times, k) >= seconds) {
+                return k + 1;
+            }
+        }
+        return n;
+    }
+
+    @Override
+    protected void paintComponent(Graphics g) {
+        Graphics2D g2 = (Graphics2D) g.create();
+        g2.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_ON);
+        // without this Java nudges points to whole pixels, so the line wobbles as it scrolls
+        g2.setRenderingHint(RenderingHints.KEY_STROKE_CONTROL, RenderingHints.VALUE_STROKE_PURE);
+        int w = getWidth() - LEFT - 1;
+        int h = getHeight() - BELOW - 1;
+        g2.setColor(Color.WHITE);
+        g2.fillRect(LEFT, 0, w, h);
+        drawTimes(g2, w, h);
+        int n = shownCount();
+        if (n > 1) {
+            double low = Double.MAX_VALUE;
+            double high = -Double.MAX_VALUE;
+            for (int k = 0; k < n; k++) {
+                low = Math.min(low, Math.min(ago(raw, k), ago(smooth, k)));
+                high = Math.max(high, Math.max(ago(raw, k), ago(smooth, k)));
+            }
+            double range = Math.max(SMALLEST_RANGE, (high - low) * 1.1);
+            double bottom = (low + high - range) / 2;
+            drawAltitudes(g2, bottom, range, w, h);
+            g2.clipRect(LEFT, 0, w, h);
+            drawLine(g2, raw, RAW, 1f, n, bottom, range, w, h);
+            drawLine(g2, smooth, SMOOTH, 2f, n, bottom, range, w, h);
+        }
+        g2.dispose();
+        g.setColor(Color.GRAY);
+        g.drawRect(LEFT, 0, w, h);
+    }
+
+    private void drawTimes(Graphics2D g2, int w, int h) {
+        int step = seconds <= 10 ? 2 : seconds <= 30 ? 5 : seconds <= 60 ? 10 : seconds <= 120 ? 30
+                : seconds <= 300 ? 60 : 120;
+        FontMetrics fm = g2.getFontMetrics();
+        for (int t = 0; t <= seconds; t += step) {
+            int x = LEFT + w - (int) Math.round(t * (double) w / seconds);
+            g2.setColor(new Color(230, 230, 230));
+            g2.drawLine(x, 0, x, h);
+            g2.setColor(getForeground());
+            String text = t == 0 ? "now" : seconds < 120 ? "-" + t + " s"
+                    : String.format("-%d:%02d", t / 60, t % 60);
+            int width = fm.stringWidth(text);
+            g2.drawString(text, Math.min(x - width / 2, getWidth() - width), h + fm.getAscent() + 3);
+        }
+    }
+
+    private void drawAltitudes(Graphics2D g2, double bottom, double range, int w, int h) {
+        double step = Math.pow(10, Math.floor(Math.log10(range)));
+        if (range / step < 2) {
+            step /= 5;
+        } else if (range / step < 5) {
+            step /= 2;
+        }
+        String format = step < 1 ? "%.1f m" : "%.0f m";
+        for (double y = Math.ceil(bottom / step) * step; y < bottom + range; y += step) {
+            int py = (int) Math.round(h - (y - bottom) / range * h);
+            g2.setColor(new Color(230, 230, 230));
+            g2.drawLine(LEFT, py, LEFT + w, py);
+            g2.setColor(getForeground());
+            String text = String.format(Locale.ROOT, format, y);
+            if (py > 8 && py < h - 4) {
+                g2.drawString(text, LEFT - 5 - g2.getFontMetrics().stringWidth(text), py + 4);
+            }
+        }
+    }
+
+    private void drawLine(Graphics2D g2, double[] data, Color color, float width, int n,
+                          double bottom, double range, int w, int h) {
+        Path2D path = new Path2D.Double();
+        // With several readings to a pixel, draw only the lowest and highest of each group.
+        // Groups are fixed to the readings, so each keeps its shape as it scrolls.
+        int group = Math.max(1, n / w);
+        int first = count - n;
+        for (int i = first; i < count; ) {
+            int end = Math.min(count, (i / group + 1) * group);
+            double min = Double.MAX_VALUE;
+            double max = -Double.MAX_VALUE;
+            double x = LEFT + w - (ago(times, 0) - times[i % CAPACITY]) * w / seconds;
+            for (int j = i; j < end; j++) {
+                min = Math.min(min, data[j % CAPACITY]);
+                max = Math.max(max, data[j % CAPACITY]);
+            }
+            double y = h - (min - bottom) / range * h;
+            if (i == first) {
+                path.moveTo(x, y);
+            } else {
+                path.lineTo(x, y);
+            }
+            if (max > min) {
+                path.lineTo(x, h - (max - bottom) / range * h);
+            }
+            i = end;
+        }
+        g2.setColor(color);
+        g2.setStroke(new BasicStroke(width, BasicStroke.CAP_ROUND, BasicStroke.JOIN_ROUND));
+        g2.draw(path);
+    }
+}

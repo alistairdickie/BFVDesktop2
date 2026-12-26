@@ -1,0 +1,15 @@
+package bfvdesktop2;
+
+/** The app's name, version and release date. Update these for each release, and the README with them. */
+public final class AppInfo {
+
+    public static final String NAME = "BFVDesktop2";
+    public static final String VERSION = "2.0.0";
+    public static final String RELEASED = "26 December 2026";
+
+    /** The README's web address, e.g. "https://github.com/NAME/REPOSITORY#readme". Empty until it is on GitHub. */
+    public static final String README_URL = "";
+
+    private AppInfo() {
+    }
+}

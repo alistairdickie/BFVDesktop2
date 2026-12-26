@@ -1,0 +1,53 @@
+<html>
+<body>
+<p>BFVDesktop2 sets up BlueFly varios with firmware v22 to v26. For how to install and run the app, and how it is
+built, see the <a href="readme">README page</a>.</p>
+
+<h2>Connecting</h2>
+<ol>
+<li>Plug the vario into USB and turn it on.</li>
+<li>Leave the port on <b>Find BlueFly automatically</b> and the baud rate on 115200.</li>
+<li>Click <b>Connect</b>. The light turns green when the vario answers.</li>
+</ol>
+<p>Tick <b>Advanced</b> to choose or type any other port, such as Bluetooth or a USB serial adapter wired to a TTL
+vario.</p>
+
+<h2>Settings</h2>
+<ul>
+<li>Click a value to change it, then press Enter. It is sent to the vario at once.</li>
+<li>Yellow means it is being sent. Red means the vario did not accept it.</li>
+<li>Values in bold differ from the default. Hover over a row for its limits.</li>
+<li><b>Save to vario:</b> the vario uses a change at once, but stores it only when it restarts or goes to sleep.
+This button restarts it. If it loses power first, the change is lost.</li>
+<li><b>Save file</b> and <b>Load file</b> keep a copy of the settings on this computer. Loading shows what would
+change before sending anything. The file includes the pilot name.</li>
+<li><b>Show advanced</b> adds settings this model does not use, and numbers the vario keeps for itself.</li>
+</ul>
+
+<h2>Live readings</h2>
+<p>The graph shows altitude: grey as received, blue smoothed. Choose how much time it covers with
+<b>Show last</b>.</p>
+
+<h2>Commands</h2>
+<p>Choose a command and click <b>Send</b>. <b>Restore default settings</b> replaces every setting on the vario, so
+save a file first.</p>
+
+<h2>IGC flights</h2>
+<p>For the Bluetooth GPS IGC and TTL GPS IGC models. Choose a save folder, select a flight and click
+<b>Download</b>. <b>Format memory</b> permanently deletes every flight on the vario.</p>
+
+<h2>Serial log</h2>
+<p>Shows everything sent and received. Untick <b>Stream text</b> to pause it. <b>Raw send</b> sends text exactly as
+typed, for example <code>$BST*</code> to ask for the settings.</p>
+
+<h2>If it does not connect</h2>
+<ul>
+<li><b>BlueFly not found:</b> check the cable. Some USB cables only charge.</li>
+<li><b>Cannot open the port:</b> close any other program using it, including another copy of this app.</li>
+<li><b>No BlueFly is answering:</b> turn the vario on, and check the baud rate.</li>
+<li><b>TTL GPS models</b> ignore commands for 60 seconds after turning on. The app then reads the settings by
+itself.</li>
+<li><b>Bluetooth</b> can take 10 seconds. Pair the vario in Windows first.</li>
+</ul>
+</body>
+</html>
