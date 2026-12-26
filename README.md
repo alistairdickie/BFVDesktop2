@@ -14,7 +14,7 @@ Download the file for your computer from the [latest release](https://github.com
 | Mac with an Apple chip (M1 or later) | `mac-apple-silicon.dmg` | Drag BFVDesktop2 to Applications |
 | Mac with an Intel chip | `mac-intel.dmg` | Drag BFVDesktop2 to Applications |
 | Ubuntu, Debian or Mint | `linux.deb` | Open it with the software installer |
-| Anything else with Java 21 | `.jar` | Double-click it, or run `java -jar` and the file name |
+| Anything else with Java 21 or later | `.jar` | Double-click it, or run `java -jar` and the file name. An older Java cannot open it |
 
 The files are not signed, so the first time you may see a warning:
 
@@ -34,6 +34,7 @@ Tested with a vario only on Windows 11, using a v23 Bluetooth GPS IGC model.
 | Package | Class | Job |
 |---|---|---|
 | `bfvdesktop2` | `App` | Starts the window |
+| | `Launcher` | Starts the `.jar`, or says that Java is too old |
 | | `AppInfo` | Version, release date and the README's web address |
 | | `LinkCheck` | Console check: connects and prints the settings. Changes nothing |
 | `.link` | `UsbPorts`, `UsbPort` | Lists serial ports with their USB IDs or Bluetooth device names |

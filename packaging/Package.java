@@ -105,6 +105,9 @@ public class Package {
             }
         }
         run(command);
+        // so that an old Java can run it, and say that it is too old
+        run(List.of(BIN.resolve("javac").toString(), "--release", "8", "-Xlint:-options", "-encoding", "UTF-8",
+                "-d", classes.toString(), src.resolve(Path.of("bfvdesktop2", "Launcher.java")).toString()));
     }
 
     private static String version(Path classes) throws Exception {
@@ -126,7 +129,7 @@ public class Package {
         Manifest manifest = new Manifest();
         Attributes main = manifest.getMainAttributes();
         main.put(Attributes.Name.MANIFEST_VERSION, "1.0");
-        main.put(Attributes.Name.MAIN_CLASS, "bfvdesktop2.App");
+        main.put(Attributes.Name.MAIN_CLASS, "bfvdesktop2.Launcher");
         try (OutputStream file = Files.newOutputStream(jar);
              JarOutputStream out = new JarOutputStream(file, manifest);
              JarFile library = new JarFile(Path.of("lib", LIBRARY).toFile())) {
