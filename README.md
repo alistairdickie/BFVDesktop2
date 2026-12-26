@@ -27,7 +27,12 @@ On **Linux** you also need permission to use serial ports. Run `sudo usermod -aG
 
 Plug in the vario, turn it on and click **Connect**. The **Help** button in the app explains the rest; the same page is in [help.html](src/bfvdesktop2/ui/help.html).
 
-Tested with a vario only on Windows 11, using a v23 Bluetooth GPS IGC model.
+## Good to know
+
+- A changed setting works at once, but the vario stores it only when it restarts or sleeps. **Save to vario** restarts it.
+- The vario does not acknowledge changes, so `Vario` reads all settings back and compares.
+- Commands go out 100 ms apart because the vario's buffer holds only 84 characters.
+- On Windows the port list comes from the registry. jSerialComm hides a USB port when a Bluetooth device has the same COM number.
 
 ## Code
 
@@ -45,31 +50,8 @@ Tested with a vario only on Windows 11, using a v23 Bluetooth GPS IGC model.
 | | `SettingsFile`, `Command`, `IgcFlights` | Settings files, commands, flight downloads |
 | `.ui` | `MainWindow` and its panels, `FlightsDialog`, `PreferencesDialog`, `HelpDialog` | The windows |
 
-## Good to know
-
-- A changed setting works at once, but the vario stores it only when it restarts or sleeps. **Save to vario** restarts it.
-- The vario does not acknowledge changes, so `Vario` reads all settings back and compares.
-- Commands go out 100 ms apart because the vario's buffer holds only 84 characters.
-- On Windows the port list comes from the registry. jSerialComm hides a USB port when a Bluetooth device has the same COM number.
-
-## Run from the source
-
-With IntelliJ and Java 21, open this folder, open `src/bfvdesktop2/App.java` and click the green arrow by `main`.
-
-## Checks
-
-Run `main` in `UsbPortsTest`, `DeviceTest` and `AltitudeGraphTest` (in `test/`). No vario is needed.
-
-## New release
-
-1. Change the version and date in `AppInfo.java` and at the top of this file, then commit and push.
-2. Tag that commit with the version, such as `v2.0.1`, and push the tag. GitHub builds every download ([release.yml](.github/workflows/release.yml)) and puts them in a draft release.
-3. Check the draft on the Releases page and publish it.
-
-To package only for the computer you are on, run `java packaging/Package.java` with a JDK 21. On Windows this needs WiX 3; adding `app-image` makes a folder with the app instead, without it.
-
 ## Licence and credits
 
 BFVDesktop2 is under the [MIT licence](LICENSE).
 
-Uses [jSerialComm](https://fazecast.github.io/jSerialComm/) 2.11.4 (in `lib/`), under the [Apache 2.0 licence](lib/jSerialComm-LICENSE.txt). [FEATURES.md](FEATURES.md) has the design notes.
+Uses [jSerialComm](https://fazecast.github.io/jSerialComm/) 2.11.4 (in `lib/`), under the [Apache 2.0 licence](lib/jSerialComm-LICENSE.txt). [FEATURES.md](FEATURES.md) has the design notes, and [DEVELOPER.md](DEVELOPER.md) covers running from the source, checks and releases.

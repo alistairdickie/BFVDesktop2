@@ -1,5 +1,7 @@
 # BFVDesktop2 feature list
 
+This feature list was generated for vibe coding the app with Claude Opus.
+
 Updated 26 December 2026. The features below are built; see README.md for the code.
 
 **Decided**
@@ -16,7 +18,6 @@ Sources, all read but not run:
 
 - Old app: BFVDesktop (window title says 0.90)
 - Firmware: v22 (22.2, minor 79), with a quick comparison against v26
-- Serial code: the BlueFly porosimeter app, class `SerialLink`
 
 ## 1. What the user sees today, and keeps
 
@@ -106,17 +107,13 @@ v26 reports the same settings list. It adds `BSO` (speedOverride), which is not 
 - Live readings only work in output modes 0 and 1. Modes 2, 3, 5 and 6 show nothing.
 - Each setting has a minimum hardware version, but it is never used.
 
-## 4. Serial code from the porosimeter
+## 4. Serial connection
 
-**Reuse:** its own thread, line splitting, safe writes, automatic reconnect, clear status messages, plain list of ports.
-
-**Keep as it is:** Bluetooth ports are hidden, except in advanced mode.
-
-**Change for the vario:**
-
-- **Remove the silence check.** It sends `ping` after 2 s and reconnects after 5 s. The vario has no `ping`, and is legitimately silent in some output modes.
-- **Use the chosen baud rate.** The porosimeter fixes it at 115200. Offer 9600, 19200, 38400, 57600 and 115200, default 115200, and let the user type a custom rate.
-- **Find the vario by its USB ID.** Look for 0403:6015 in place of the porosimeter's 0483:5740.
+- **General:** its own thread, line splitting, safe writes, automatic reconnect, clear status messages, plain list of ports.
+- **Bluetooth ports** are hidden, except in advanced mode.
+- **No silence check.** The vario is legitimately silent in some output modes, so silence does not mean the connection is lost.
+- **Use the chosen baud rate.** Offer 9600, 19200, 38400, 57600 and 115200, default 115200, and let the user type a custom rate.
+- **Find the vario by its USB ID.** Look for 0403:6015.
 - **Confirming changes.** The vario sends no acknowledgement, so send the setting, then `$BST*`, and compare.
 
 ### USB ID
