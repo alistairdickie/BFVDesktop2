@@ -43,7 +43,7 @@ Tested with a vario only on Windows 11, using a v23 Bluetooth GPS IGC model.
 | | `Settings`, `Setting` | All 39 settings: limits, defaults, conversion |
 | | `SettingsReport`, `FirmwareVersion`, `LiveData` | Read what the vario sends |
 | | `SettingsFile`, `Command`, `IgcFlights` | Settings files, commands, flight downloads |
-| `.ui` | `MainWindow` and its panels, `FlightsDialog`, `HelpDialog` | The windows |
+| `.ui` | `MainWindow` and its panels, `FlightsDialog`, `PreferencesDialog`, `HelpDialog` | The windows |
 
 ## Good to know
 

@@ -41,6 +41,7 @@ public final class MainWindow extends JFrame implements Vario.Listener {
     private final JComboBox<Integer> baudBox = new JComboBox<>(BAUD_RATES);
     private final JButton connectButton = new JButton("Connect");
     private final JButton flightsButton = new JButton("IGC flights...");
+    private final JButton prefsButton = new JButton("Preferences...");
     private final JButton helpButton = new JButton("Help");
     private final JLabel statusLabel = new JLabel();
     private final SettingsPanel settings;
@@ -50,6 +51,7 @@ public final class MainWindow extends JFrame implements Vario.Listener {
     private final FlightsDialog flights;
     private final HelpDialog help;
     private final WindowLayout layout;
+    private final PreferencesDialog preferences;
 
     public MainWindow() {
         this(Preferences.userRoot().node("bfvdesktop2"));
@@ -78,6 +80,7 @@ public final class MainWindow extends JFrame implements Vario.Listener {
         add(split, BorderLayout.CENTER);
         layout = new WindowLayout(this, prefs, upper, split);
         layout.restore(new Dimension(1280, 850));
+        preferences = new PreferencesDialog(this, prefs, layout);
 
         addWindowListener(new WindowAdapter() {
             @Override
@@ -121,16 +124,23 @@ public final class MainWindow extends JFrame implements Vario.Listener {
         baudBox.setToolTipText("Choose a rate or type your own");
         connectButton.addActionListener(e -> connectOrDisconnect());
         flightsButton.addActionListener(e -> flights.open());
+        prefsButton.addActionListener(e -> showPreferences());
+        prefsButton.setToolTipText("See or delete what the app has saved on this computer");
         helpButton.addActionListener(e -> help.setVisible(true));
         helpButton.setToolTipText("How to use the app, and its version");
 
         JPanel row = SettingsPanel.row(new JLabel("USB port: "), portBox, anyPort, SettingsPanel.gap(),
                 new JLabel("Baud: "), baudBox, SettingsPanel.gap(), connectButton,
-                SettingsPanel.gap(), statusLabel, Box.createHorizontalGlue(), SettingsPanel.gap(), flightsButton, SettingsPanel.gap(), helpButton);
+                SettingsPanel.gap(), statusLabel, Box.createHorizontalGlue(), SettingsPanel.gap(), flightsButton, SettingsPanel.gap(),
+                prefsButton, SettingsPanel.gap(), helpButton);
         row.setBorder(BorderFactory.createEmptyBorder(8, 8, 6, 8));
         statusLabel.setIconTextGap(6);
         statusLabel.setMinimumSize(new Dimension(20, 16)); // cut short if there is no room; the tip has it all
         return row;
+    }
+
+    private void showPreferences() {
+        preferences.open();
     }
 
     private static void fixWidth(JComboBox<?> box, int width) {

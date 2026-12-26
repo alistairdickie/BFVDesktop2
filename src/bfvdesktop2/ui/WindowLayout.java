@@ -20,6 +20,7 @@ final class WindowLayout {
     private final Preferences prefs;
     private final JSplitPane sides;  // settings | live readings
     private final JSplitPane levels; // those above the log
+    private boolean saving = true;
     private Rectangle normal;        // position and size when not maximized
 
     WindowLayout(JFrame frame, Preferences prefs, JSplitPane sides, JSplitPane levels) {
@@ -70,7 +71,15 @@ final class WindowLayout {
         });
     }
 
+    /** The user deleted the saved layout, so do not save it again when the app closes. */
+    void doNotSave() {
+        saving = false;
+    }
+
     void save() {
+        if (!saving) {
+            return;
+        }
         prefs.putInt("windowX", normal.x);
         prefs.putInt("windowY", normal.y);
         prefs.putInt("windowWidth", normal.width);

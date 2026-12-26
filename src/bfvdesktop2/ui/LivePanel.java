@@ -68,13 +68,14 @@ final class LivePanel extends JPanel {
     }
 
     private JPanel graphRow(Preferences prefs) {
+        Span saved = new Span(prefs.getInt("graphSeconds", DEFAULT_SECONDS));
+        span.setSelectedItem(java.util.List.of(SPANS).contains(saved) ? saved : new Span(DEFAULT_SECONDS));
+        graph.setSeconds(((Span) span.getSelectedItem()).seconds());
         span.addActionListener(e -> {
             int seconds = ((Span) span.getSelectedItem()).seconds();
             graph.setSeconds(seconds);
             prefs.putInt("graphSeconds", seconds);
         });
-        Span saved = new Span(prefs.getInt("graphSeconds", DEFAULT_SECONDS));
-        span.setSelectedItem(java.util.List.of(SPANS).contains(saved) ? saved : new Span(DEFAULT_SECONDS));
         span.setMaximumSize(new Dimension(110, span.getPreferredSize().height));
         rate.setToolTipText("From the vario's outputFrequency setting");
         return SettingsPanel.row(new JLabel("Show last: "), span, SettingsPanel.gap(), rate,
