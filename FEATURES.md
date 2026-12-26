@@ -2,7 +2,7 @@
 
 This feature list was generated for vibe coding the app with Claude Opus.
 
-Updated 26 December 2026. The features below are built; see README.md for the code.
+Updated 26 December 2026. The features below are built; see [DEVELOPER.md](DEVELOPER.md) for the code.
 
 **Decided**
 

@@ -1,10 +1,45 @@
 # Developing BFVDesktop2
 
-The [README](README.md) has the list of classes, and [FEATURES.md](FEATURES.md) has the design notes.
+See the [README](README.md) for installing and using the app, and the [feature list](FEATURES.md) for the design notes.
 
-## Run from the source
+## Set up in IntelliJ
 
-With IntelliJ and Java 21, open this folder, open `src/bfvdesktop2/App.java` and click the green arrow by `main`.
+You need [IntelliJ IDEA](https://www.jetbrains.com/idea/download/) and Git. There is no Maven or Gradle: the one library the app needs is in `lib/`.
+
+1. In IntelliJ, choose **File > New > Project from Version Control**, enter `https://github.com/alistairdickie/BFVDesktop2.git` and click **Clone**.
+2. Open **File > Project Structure > Project** and choose a Java 21 **SDK**. If you do not have one, choose **Download JDK** there and pick version 21, such as Eclipse Temurin. The project expects the name `temurin-21`; with any other name, just select yours.
+3. Open `src/bfvdesktop2/App.java` and click the green arrow by `main`.
+
+The app starts without a vario, but you need one connected to see settings and live readings. Only one program can use the port at a time, so close any installed copy of the app first.
+
+To contribute a change, fork the project on GitHub, make the change on a branch, run the checks below and open a pull request.
+
+## Vibe coding
+
+This app was built by vibe coding: describing what was wanted to Claude Opus, trying the result and asking for changes. It is a good way to work on it too. Open the project folder in a coding assistant such as [Claude Code](https://claude.com/claude-code), and:
+
+- **Start with the documents.** Ask it to read this file and [FEATURES.md](FEATURES.md), which lists every vario setting and how the vario behaves.
+- **Ask for one thing at a time**, in terms of what the user should see. For example: "Add a drop-down to the graph to show the last 10 seconds, 1 minute or 10 minutes."
+- **Have it check its work.** Ask it to run the checks below and add new ones for what it changes.
+- **Try every change on a real vario.** The checks do not need one, so they cannot prove that a change works on one.
+- **Save your settings to a file first**, and take care with anything that changes settings, restores defaults or formats the memory. Formatting deletes every flight.
+- **Commit each step that works**, so you can go back, and read the changes before you share them.
+
+## Code
+
+| Package | Class | Job |
+|---|---|---|
+| `bfvdesktop2` | `App` | Starts the window |
+| | `Launcher` | Starts the `.jar`, or says that Java is too old |
+| | `AppInfo` | Version, release date and the README's web address |
+| | `LinkCheck` | Console check: connects and prints the settings. Changes nothing |
+| `.link` | `UsbPorts`, `UsbPort` | Lists serial ports with their USB IDs or Bluetooth device names |
+| | `SerialLink` | Owns the port on its own thread: open, read lines, write, reconnect |
+| `.device` | `Vario` | Everything sent to and learned from the vario |
+| | `Settings`, `Setting` | All 39 settings: limits, defaults, conversion |
+| | `SettingsReport`, `FirmwareVersion`, `LiveData` | Read what the vario sends |
+| | `SettingsFile`, `Command`, `IgcFlights` | Settings files, commands, flight downloads |
+| `.ui` | `MainWindow` and its panels, `FlightsDialog`, `PreferencesDialog`, `HelpDialog` | The windows |
 
 ## Checks
 

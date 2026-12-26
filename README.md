@@ -34,24 +34,13 @@ Plug in the vario, turn it on and click **Connect**. The **Help** button in the 
 - Commands go out 100 ms apart because the vario's buffer holds only 84 characters.
 - On Windows the port list comes from the registry. jSerialComm hides a USB port when a Bluetooth device has the same COM number.
 
-## Code
+## More information
 
-| Package | Class | Job |
-|---|---|---|
-| `bfvdesktop2` | `App` | Starts the window |
-| | `Launcher` | Starts the `.jar`, or says that Java is too old |
-| | `AppInfo` | Version, release date and the README's web address |
-| | `LinkCheck` | Console check: connects and prints the settings. Changes nothing |
-| `.link` | `UsbPorts`, `UsbPort` | Lists serial ports with their USB IDs or Bluetooth device names |
-| | `SerialLink` | Owns the port on its own thread: open, read lines, write, reconnect |
-| `.device` | `Vario` | Everything sent to and learned from the vario |
-| | `Settings`, `Setting` | All 39 settings: limits, defaults, conversion |
-| | `SettingsReport`, `FirmwareVersion`, `LiveData` | Read what the vario sends |
-| | `SettingsFile`, `Command`, `IgcFlights` | Settings files, commands, flight downloads |
-| `.ui` | `MainWindow` and its panels, `FlightsDialog`, `PreferencesDialog`, `HelpDialog` | The windows |
+- [Feature list](FEATURES.md): what the app does, every vario setting, and the design notes
+- [Developer guide](DEVELOPER.md): setting up in IntelliJ, vibe coding, the code, checks and releases
 
 ## Licence and credits
 
 BFVDesktop2 is under the [MIT licence](LICENSE).
 
-Uses [jSerialComm](https://fazecast.github.io/jSerialComm/) 2.11.4 (in `lib/`), under the [Apache 2.0 licence](lib/jSerialComm-LICENSE.txt). [FEATURES.md](FEATURES.md) has the design notes, and [DEVELOPER.md](DEVELOPER.md) covers running from the source, checks and releases.
+Uses [jSerialComm](https://fazecast.github.io/jSerialComm/) 2.11.4 (in `lib/`), under the [Apache 2.0 licence](lib/jSerialComm-LICENSE.txt).
