@@ -21,7 +21,7 @@ import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
 
-/** The app's version and the help page, help.html, which links to the README. */
+/** The app's version and the help page, help.html, which links to the README and BlueFlyVario.com. */
 final class HelpDialog extends JDialog {
 
     private static final Path LOCAL_README = Path.of("README.md"); // when run from the project folder
@@ -44,7 +44,11 @@ final class HelpDialog extends JDialog {
         page.setCaretPosition(0);
         page.addHyperlinkListener(e -> {
             if (e.getEventType() == HyperlinkEvent.EventType.ACTIVATED) {
-                openReadme();
+                if (e.getURL() != null) {
+                    openPage(e.getURL().toString());
+                } else {
+                    openReadme(); // its link is not a web address
+                }
             }
         });
         add(new JScrollPane(page), BorderLayout.CENTER);
@@ -57,6 +61,15 @@ final class HelpDialog extends JDialog {
             return in == null ? "The help page is missing." : new String(in.readAllBytes(), StandardCharsets.UTF_8);
         } catch (IOException e) {
             return "The help page cannot be read.";
+        }
+    }
+
+    private void openPage(String address) {
+        try {
+            Desktop.getDesktop().browse(URI.create(address));
+        } catch (IOException | RuntimeException e) {
+            JOptionPane.showMessageDialog(this, SettingsPanel.message("Cannot open the web browser. The page is at "
+                    + address), "Help", JOptionPane.WARNING_MESSAGE);
         }
     }
 

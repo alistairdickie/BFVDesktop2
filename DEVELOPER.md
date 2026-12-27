@@ -56,6 +56,6 @@ Run `main` in `UsbPortsTest`, `DeviceTest`, `UpdateCheckTest` and `AltitudeGraph
 
 1. Run the checks above and try the app with a vario. Pushing the tag in step 3 publishes the release.
 2. Change the version and date in `AppInfo.java` and at the top of `README.md`, then commit and push.
-3. Tag that commit with the version, such as `v2.1.3`, and push the tag. GitHub builds every download ([release.yml](.github/workflows/release.yml)) and publishes them on the Releases page if every build passes.
+3. Tag that commit with the version, such as `v2.1.4`, and push the tag. GitHub builds every download ([release.yml](.github/workflows/release.yml)) and publishes them on the Releases page if every build passes.
 
 To package only for the computer you are on, run `java packaging/Package.java` with a JDK 21. On Windows this needs WiX 3; adding `app-image` makes a folder with the app instead, without it.
