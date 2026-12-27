@@ -98,6 +98,7 @@ public final class MainWindow extends JFrame implements Vario.Listener {
             @Override
             public void windowOpened(WindowEvent e) {
                 connectAgain();
+                Updates.opened(MainWindow.this, prefs);
             }
 
             @Override

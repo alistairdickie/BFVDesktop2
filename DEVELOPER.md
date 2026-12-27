@@ -32,6 +32,7 @@ This app was built by vibe coding: describing what was wanted to Claude Opus, tr
 | `bfvdesktop2` | `App` | Starts the window |
 | | `Launcher` | Starts the `.jar`, or says that Java is too old |
 | | `AppInfo` | Version, release date and the README's web address |
+| | `UpdateCheck` | Asks GitHub for the latest release |
 | | `LinkCheck` | Console check: connects and prints the settings. Changes nothing |
 | `.link` | `UsbPorts`, `UsbPort` | Lists serial ports with their USB IDs or Bluetooth device names |
 | | `SerialLink` | Owns the port on its own thread: open, read lines, write, reconnect |
@@ -40,7 +41,7 @@ This app was built by vibe coding: describing what was wanted to Claude Opus, tr
 | | `SettingsReport`, `FirmwareVersion`, `LiveData`, `GpsData` | Read what the vario sends |
 | | `KalmanFilter` | Climb rate from pressure, for output modes that do not send it |
 | | `SettingsFile`, `Command`, `IgcFlights` | Settings files, commands, flight downloads |
-| `.ui` | `MainWindow` and its panels, `FlightsDialog`, `PreferencesDialog`, `HelpDialog` | The windows |
+| `.ui` | `MainWindow` and its panels, `FlightsDialog`, `PreferencesDialog`, `HelpDialog`, `Updates` | The windows |
 | | `Theme`, `Card` | The Daylight and Night themes, and the rounded panels |
 
 ## Themes
@@ -49,12 +50,12 @@ The look comes from [FlatLaf](https://www.formdev.com/flatlaf/) and three files 
 
 ## Checks
 
-Run `main` in `UsbPortsTest`, `DeviceTest` and `AltitudeGraphTest` (in `test/`). No vario is needed.
+Run `main` in `UsbPortsTest`, `DeviceTest`, `UpdateCheckTest` and `AltitudeGraphTest` (in `test/`). No vario is needed.
 
 ## New release
 
 1. Run the checks above and try the app with a vario. Pushing the tag in step 3 publishes the release.
 2. Change the version and date in `AppInfo.java` and at the top of `README.md`, then commit and push.
-3. Tag that commit with the version, such as `v2.1.2`, and push the tag. GitHub builds every download ([release.yml](.github/workflows/release.yml)) and publishes them on the Releases page if every build passes.
+3. Tag that commit with the version, such as `v2.1.3`, and push the tag. GitHub builds every download ([release.yml](.github/workflows/release.yml)) and publishes them on the Releases page if every build passes.
 
 To package only for the computer you are on, run `java packaging/Package.java` with a JDK 21. On Windows this needs WiX 3; adding `app-image` makes a folder with the app instead, without it.

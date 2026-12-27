@@ -2,7 +2,7 @@
 
 Desktop app for Bluefly varios with firmware v22 to v26. Connect over USB to change every setting, watch live readings, download IGC flights and send commands.
 
-**Version 2.1.1**, released 27 December 2026.
+**Version 2.1.2**, released 27 December 2026.
 
 ## Install it
 
@@ -10,7 +10,7 @@ Download the file for your computer from the [latest release](https://github.com
 
 | Computer | File ending in | Then |
 |---|---|---|
-| Windows 10 or 11 | `windows.exe` | It installs by itself. Start BFVDesktop2 from the desktop or Start menu |
+| Windows 10 or 11 | `windows.exe` | Accept the licence, click **Install**, then **Finish** to start BFVDesktop2. Later, open it from the desktop or Start menu |
 | Mac with an Apple chip (M1 or later) | `mac-apple-silicon.dmg` | Drag BFVDesktop2 to Applications |
 | Mac with an Intel chip | `mac-intel.dmg` | Drag BFVDesktop2 to Applications |
 | Ubuntu, Debian or Mint | `linux.deb` | Open it with the software installer |
@@ -28,6 +28,8 @@ On **Linux** you also need permission to use serial ports. Run `sudo usermod -aG
 Plug in the vario, turn it on and click **Connect**. The **Help** button in the app explains the rest; the same page is in [help.html](src/bfvdesktop2/ui/help.html).
 
 **Preferences** has two themes, Daylight and Night, or the app can match your computer's light or dark setting.
+
+The first time it opens, the app asks whether it may check GitHub for a newer release. You can change your answer in **Preferences**.
 
 ## Good to know
 

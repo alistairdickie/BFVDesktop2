@@ -2,6 +2,7 @@ import java.io.File;
 import java.io.IOException;
 import java.io.InputStream;
 import java.io.OutputStream;
+import java.net.URI;
 import java.net.URL;
 import java.net.URLClassLoader;
 import java.nio.file.FileVisitResult;
@@ -61,7 +62,7 @@ public class Package {
         List<String> command = new ArrayList<>(List.of(BIN.resolve("jpackage").toString(),
                 "--type", type, "--name", NAME, "--app-version", version,
                 "--input", input.toString(), "--main-jar", jar.getFileName().toString(),
-                "--main-class", "bfvdesktop2.App", "--add-modules", "java.desktop,java.prefs",
+                "--main-class", "bfvdesktop2.App", "--add-modules", "java.desktop,java.prefs,jdk.crypto.ec",
                 "--description", "Settings and live readings for Bluefly varios", "--vendor", "BlueFlyVario",
                 "--icon", Path.of("packaging", windows ? "icon.ico" : mac ? "icon.icns" : "icon.png").toString(),
                 "--dest", DIST.toString()));
@@ -71,7 +72,9 @@ public class Package {
         if (!type.equals("app-image")) {
             if (windows) {
                 command.addAll(List.of("--win-per-user-install", "--win-menu", "--win-shortcut",
-                        "--win-upgrade-uuid", WINDOWS_UPGRADE_ID));
+                        "--win-upgrade-uuid", WINDOWS_UPGRADE_ID,
+                        "--license-file", "LICENSE", // without this, the installer has no screens
+                        "--resource-dir", installerScreens().toString()));
             } else if (!mac) {
                 command.addAll(List.of("--linux-shortcut", "--linux-menu-group", "Utility"));
             }
@@ -80,11 +83,33 @@ public class Package {
         if (!type.equals("app-image")) {
             String system = windows ? "windows" : !mac ? "linux"
                     : System.getProperty("os.arch").equals("aarch64") ? "mac-apple-silicon" : "mac-intel";
+            // the app's update check uses these names, so do not change them
             rename(type, NAME + "-" + version + "-" + system + "." + type);
         }
         try (Stream<Path> files = Files.list(DIST)) {
             files.forEach(f -> System.out.println("Made " + f));
         }
+    }
+
+    /** Adds a tick box to the installer's last screen, to start the app. Returns the folder for jpackage to use. */
+    private static Path installerScreens() throws IOException {
+        String marker = "<UIRef Id=\"JpUI\"/>";
+        String wix = Files.readString(Path.of(URI.create("jrt:/jdk.jpackage/jdk/jpackage/internal/resources/main.wxs")));
+        if (!wix.contains(marker)) {
+            throw new IllegalStateException("This JDK's installer template has changed. Use a JDK 21");
+        }
+        Path folder = Files.createDirectories(WORK.resolve("installer"));
+        Files.writeString(folder.resolve("main.wxs"), wix.replace(marker, """
+                <Property Id="WIXUI_EXITDIALOGOPTIONALCHECKBOXTEXT" Value="Start NAME now"/>
+                <Property Id="WIXUI_EXITDIALOGOPTIONALCHECKBOX" Value="1"/>
+                <CustomAction Id="StartApp" Directory="INSTALLDIR" ExeCommand="&quot;[INSTALLDIR]NAME.exe&quot;"
+                              Return="asyncNoWait"/>
+                <UI>
+                  <Publish Dialog="ExitDialog" Control="Finish" Event="DoAction"
+                           Value="StartApp">WIXUI_EXITDIALOGOPTIONALCHECKBOX = 1 AND NOT Installed</Publish>
+                </UI>
+                """.replace("NAME", NAME) + marker));
+        return folder;
     }
 
     private static void compile(Path classes) throws Exception {

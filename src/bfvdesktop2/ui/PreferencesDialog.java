@@ -3,6 +3,7 @@ package bfvdesktop2.ui;
 import javax.swing.BorderFactory;
 import javax.swing.Box;
 import javax.swing.JButton;
+import javax.swing.JCheckBox;
 import javax.swing.JComboBox;
 import javax.swing.JDialog;
 import javax.swing.JFrame;
@@ -41,6 +42,7 @@ final class PreferencesDialog extends JDialog {
                     + (p.getBoolean("windowMaximized", false) ? ", maximized" : ""));
     private static final List<Item> KNOWN = List.of(
             new Item("Theme", List.of("theme"), p -> Theme.saved(p).toString()),
+            new Item("Check for updates", List.of(Updates.KEY), p -> Updates.allowed(p) ? "allowed" : "not allowed"),
             new Item("Port", List.of("port"),
                     p -> p.get("port", "").isEmpty() ? "Find Bluefly automatically" : p.get("port", "")),
             new Item("Baud rate", List.of("baud"), p -> p.get("baud", "")),
@@ -58,6 +60,9 @@ final class PreferencesDialog extends JDialog {
     private final JButton deleteAll = new JButton("Delete all...");
     private final JLabel status = new JLabel(" ");
     private final JComboBox<Theme> theme = new JComboBox<>(Theme.values());
+    private final JCheckBox updates = new JCheckBox("Check for a newer release when the app opens");
+    private final JButton checkNow = new JButton("Check now");
+    private final JLabel checked = Theme.style(new JLabel(), "muted");
 
     PreferencesDialog(JFrame owner, Preferences prefs, WindowLayout layout) {
         super(owner, "Preferences", true);
@@ -77,6 +82,20 @@ final class PreferencesDialog extends JDialog {
         theme.setMaximumSize(theme.getPreferredSize());
         theme.addActionListener(e -> chooseTheme());
 
+        updates.setToolTipText("Uses the internet to ask GitHub which release is the latest");
+        updates.addActionListener(e -> {
+            prefs.putBoolean(Updates.KEY, updates.isSelected());
+            refresh();
+        });
+        checkNow.addActionListener(e -> {
+            checkNow.setEnabled(false);
+            checked.setText("Checking...");
+            Updates.check(this, result -> {
+                checkNow.setEnabled(true);
+                checked.setText(result);
+            });
+        });
+
         JTextField place = new JTextField(place(prefs)); // so it can be copied
         place.setEditable(false);
         place.setBorder(BorderFactory.createEmptyBorder());
@@ -88,6 +107,9 @@ final class PreferencesDialog extends JDialog {
         JPanel top = new JPanel(new BorderLayout(0, 14));
         top.add(SettingsPanel.row(Theme.style(new JLabel("Theme"), "heading"), SettingsPanel.gap(),
                 SettingsPanel.gap(), theme), BorderLayout.NORTH);
+        top.add(SettingsPanel.row(Theme.style(new JLabel("Updates"), "heading"), SettingsPanel.gap(),
+                SettingsPanel.gap(), updates, SettingsPanel.gap(), checkNow, SettingsPanel.gap(), checked,
+                Box.createHorizontalGlue()), BorderLayout.CENTER);
         top.add(saved, BorderLayout.SOUTH);
         JPanel bottom = new JPanel(new BorderLayout(0, 8));
         bottom.add(status, BorderLayout.NORTH);
@@ -99,12 +121,13 @@ final class PreferencesDialog extends JDialog {
         all.add(new JScrollPane(table), BorderLayout.CENTER);
         all.add(bottom, BorderLayout.SOUTH);
         setContentPane(all);
-        setSize(720, 480);
+        setSize(760, 520);
         getRootPane().setDefaultButton(close);
     }
 
     void open() {
         status.setText(" ");
+        checked.setText("");
         refresh();
         setLocationRelativeTo(getOwner());
         setVisible(true);
@@ -144,6 +167,7 @@ final class PreferencesDialog extends JDialog {
         } catch (BackingStoreException e) {
             status.setText("Cannot read the preferences: " + e.getMessage());
         }
+        updates.setSelected(Updates.allowed(prefs));
         model.items = items;
         model.fireTableDataChanged();
         buttons();

@@ -138,6 +138,7 @@ So on Windows the app looks up ports and their IDs from Windows itself, and uses
 - The graph glides between readings, still placing them only by `outputFrequency`. It runs up to about one reading behind, so that the next one arrives before it is drawn (added after the first build)
 - Climb rate from pressure alone (`PRS`, `_PRS` and `PRX`), with the firmware's Kalman filter, `positionNoise` and output interval (added after the first build)
 - GPS panel, shown only while GPS sentences arrive: fix (none, 2D, 3D) from `GSA`, `GGA` and `RMC`, UTC time from `GGA` and `RMC`, satellites in view and the signal strength of each from `GSV` (added after the first build)
+- With the user's permission, a check of GitHub for a newer release on opening, and an offer to download it (added after the first build)
 - On opening, one try to connect with the port and baud rate that last worked (added after the first build)
 
 ## 6. BSO in v26
