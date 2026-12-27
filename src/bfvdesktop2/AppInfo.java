@@ -4,7 +4,7 @@ package bfvdesktop2;
 public final class AppInfo {
 
     public static final String NAME = "BFVDesktop2";
-    public static final String VERSION = "2.1.0";
+    public static final String VERSION = "2.1.1";
     public static final String RELEASED = "27 December 2026";
 
     /** The README's web address. If empty, the app shows the local README. */

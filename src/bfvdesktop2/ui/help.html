@@ -32,6 +32,11 @@ change before sending anything. The file includes the pilot name.</li>
 <p>In the output modes that send only pressure, such as 0 BlueFlyVario, the app works out the vario reading itself. It
 uses the same Kalman filter as the vario, with the vario's own positionNoise setting.</p>
 
+<p>While the vario is passing on GPS data, a <b>GPS</b> panel appears beside the live readings. It shows whether there is
+no fix, a 2D fix or a 3D fix, the satellites in view, the UTC time, and the signal strength of each satellite in dB-Hz
+(higher is better). A dash means the satellite is in view but not being received. The time may be wrong until the first
+fix.</p>
+
 <h2>Commands</h2>
 <p>Choose a command and click <b>Send</b>. <b>Restore default settings</b> replaces every setting on the vario, so
 save a file first.</p>

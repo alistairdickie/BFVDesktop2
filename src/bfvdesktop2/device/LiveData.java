@@ -83,11 +83,10 @@ public final class LiveData {
         if (star < 0 || Integer.parseInt(line.substring(star + 1).trim(), 16) != checksum(line.substring(1, star))) {
             return false;
         }
-        filter = new KalmanFilter(); // start again if the vario changes to pressure only
         String[] f = line.substring(1, star).split(",", -1);
         switch (f[0]) {
             case "LK8EX1": // pressure, altitude, vario cm/s, temperature, battery
-                vario = Double.parseDouble(f[3]) / 100;
+                vario(Double.parseDouble(f[3]) / 100);
                 temperature = Double.parseDouble(f[4]);
                 double battery = Double.parseDouble(f[5]);
                 if (battery >= 1000) {
@@ -97,7 +96,7 @@ public final class LiveData {
                 }
                 return pressure(Double.parseDouble(f[1]));
             case "BFV", "BFX": // pressure, vario cm/s, temperature, battery %, [pitot, volts]
-                vario = Double.parseDouble(f[2]) / 100;
+                vario(Double.parseDouble(f[2]) / 100);
                 temperature = Double.parseDouble(f[3]);
                 percent = Double.parseDouble(f[4]);
                 if (f[0].equals("BFX") && !f[6].isEmpty()) {
@@ -105,7 +104,7 @@ public final class LiveData {
                 }
                 return pressure(Double.parseDouble(f[1]));
             case "LXWP0": // logger, airspeed, altitude, vario m/s
-                vario = Double.parseDouble(f[4]);
+                vario(Double.parseDouble(f[4]));
                 altitude = Double.parseDouble(f[3]);
                 return true;
             case "XCTOD": // battery %, temperature
@@ -115,6 +114,12 @@ public final class LiveData {
             default:
                 return false;
         }
+    }
+
+    /** The vario sent its own climb rate. */
+    private void vario(double metresPerSecond) {
+        vario = metresPerSecond;
+        filter = new KalmanFilter(); // start again if it changes to pressure only
     }
 
     private boolean pressureOnly(double pascals) {

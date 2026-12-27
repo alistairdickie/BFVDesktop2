@@ -2,7 +2,7 @@
 
 Desktop app for Bluefly varios with firmware v22 to v26. Connect over USB to change every setting, watch live readings, download IGC flights and send commands.
 
-**Version 2.1.0**, released 27 December 2026.
+**Version 2.1.1**, released 27 December 2026.
 
 ## Install it
 

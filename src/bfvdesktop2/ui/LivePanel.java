@@ -12,7 +12,6 @@ import javax.swing.Timer;
 import java.awt.BorderLayout;
 import java.awt.Component;
 import java.awt.Dimension;
-import java.awt.FlowLayout;
 import java.awt.Graphics;
 import java.awt.GridBagConstraints;
 import java.awt.GridBagLayout;
@@ -25,6 +24,7 @@ final class LivePanel extends Card {
 
     private static final int REFRESH_MS = 100; // the numbers
     private static final int FRAME_MS = 15;    // the graph
+    private static final int THREE_ACROSS = 480; // pixels
     private static final double CLIMBING = 0.1; // m/s, enough to show in green
     private static final double FEET_PER_METRE = 3.2808399;
 
@@ -50,24 +50,21 @@ final class LivePanel extends Card {
     private final Reading pressure = new Reading("Pressure");
     private final Reading temperature = new Reading("Temperature");
     private final Reading battery = new Reading("Battery");
+    private final Reading[] readings = {altitude, climb, deviation, pressure, temperature, battery};
+    private final GridBagLayout grid = new GridBagLayout();
+    private final JPanel values = new JPanel(grid);
+    private int columns;
     private long lastFrame = System.nanoTime();
     private LiveData shown; // changes with each connection
 
     LivePanel(Vario vario, Preferences prefs) {
         super(new BorderLayout(0, 10));
         this.vario = vario;
-        JPanel values = new JPanel(new GridBagLayout());
         values.setOpaque(false);
-        Reading[] readings = {altitude, climb, deviation, pressure, temperature, battery};
-        GridBagConstraints place = new GridBagConstraints();
-        place.fill = GridBagConstraints.HORIZONTAL;
-        for (int i = 0; i < readings.length; i++) {
-            place.gridx = i % 3;
-            place.gridy = i / 3;
-            place.weightx = place.gridx == 0 ? 1.3 : 1; // altitude is the longest
-            place.insets = new Insets(place.gridy == 0 ? 0 : 6, place.gridx == 0 ? 0 : 6, 0, 0);
-            values.add(readings[i], place);
+        for (Reading r : readings) {
+            values.add(r);
         }
+        arrange(3);
         JPanel top = new JPanel(new BorderLayout(0, 10));
         top.setOpaque(false);
         top.add(SettingsPanel.row(Theme.style(new JLabel("Live readings"), "heading"), Box.createHorizontalGlue(),
@@ -80,6 +77,30 @@ final class LivePanel extends Card {
         new Timer(REFRESH_MS, e -> refresh()).start();
         new Timer(FRAME_MS, e -> frame()).start();
         refresh();
+    }
+
+    private void arrange(int across) {
+        if (columns == across) {
+            return;
+        }
+        columns = across;
+        GridBagConstraints place = new GridBagConstraints();
+        place.fill = GridBagConstraints.HORIZONTAL;
+        for (int i = 0; i < readings.length; i++) {
+            place.gridx = i % across;
+            place.gridy = i / across;
+            place.weightx = place.gridx == 0 ? 1.3 : 1; // altitude is the longest
+            place.insets = new Insets(place.gridy == 0 ? 0 : 6, place.gridx == 0 ? 0 : 6, 0, 0);
+            grid.setConstraints(readings[i], place);
+        }
+        values.invalidate();
+    }
+
+    /** The GPS panel can leave too little width for three tiles across. */
+    @Override
+    public void doLayout() {
+        arrange(getWidth() < THREE_ACROSS ? 2 : 3);
+        super.doLayout();
     }
 
     private JPanel graphRow(Preferences prefs) {
@@ -121,60 +142,6 @@ final class LivePanel extends Card {
         return l;
     }
 
-    /** A tile with a name, a value and its unit, all on one line to leave room for the graph. */
-    private static final class Reading extends JPanel {
-
-        private final JLabel caption = Theme.style(new JLabel(), "caption");
-        private final JLabel value = Theme.style(new JLabel("-"), "reading");
-        private final JLabel unit = Theme.style(new JLabel(), "muted");
-        private final JLabel extra = Theme.style(new JLabel(), "muted"); // hidden if there is no room
-
-        Reading(String name) {
-            super(new BorderLayout());
-            setOpaque(false);
-            caption.setText(name);
-            FlowLayout line = new FlowLayout(FlowLayout.RIGHT, 0, 0);
-            line.setAlignOnBaseline(true);
-            JPanel reading = new JPanel(line);
-            reading.setOpaque(false);
-            reading.add(value);
-            reading.add(unit);
-            reading.add(extra);
-            Card tile = Card.tile(new BorderLayout());
-            tile.add(caption, BorderLayout.CENTER);
-            tile.add(reading, BorderLayout.EAST);
-            add(tile);
-        }
-
-        /** Widths come from the layout, so the tiles do not move as the values change. */
-        @Override
-        public Dimension getPreferredSize() {
-            return new Dimension(100, super.getPreferredSize().height);
-        }
-
-        @Override
-        public Dimension getMinimumSize() {
-            return getPreferredSize();
-        }
-
-        @Override
-        public void doLayout() {
-            int needed = 28; // the tile's edges, and a gap
-            for (JLabel l : new JLabel[]{caption, value, unit, extra}) {
-                needed += l.getPreferredSize().width;
-            }
-            extra.setVisible(needed <= getWidth());
-            super.doLayout();
-        }
-
-        void show(String format, double number, String units, String more) {
-            boolean known = !Double.isNaN(number);
-            value.setText(known ? String.format(Locale.ROOT, format, number) : "-");
-            unit.setText(known ? " " + units : "");
-            extra.setText(known && !more.isEmpty() ? " \u00b7 " + more : "");
-        }
-    }
-
     void altitudeReceived() {
         startAgainIfNew();
         graph.add(vario.live().altitude(), vario.interval());
@@ -198,7 +165,7 @@ final class LivePanel extends Card {
         double alt = graph.smoothed();
         altitude.show("%.1f", alt, "m", String.format(Locale.ROOT, "%.0f ft", alt * FEET_PER_METRE));
         climb.show("%+.2f", shown.vario(), "m/s", "");
-        climb.value.setForeground(shown.vario() >= CLIMBING ? Theme.color("climb") : getForeground());
+        climb.color(shown.vario() >= CLIMBING ? Theme.color("climb") : getForeground());
         deviation.show("%.3f", graph.deviation(), "m", "");
         pressure.show("%.0f", shown.pressure(), "Pa", "");
         temperature.show("%.1f", shown.temperature(), "\u00b0C", "");

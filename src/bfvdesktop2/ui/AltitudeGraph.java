@@ -203,6 +203,9 @@ final class AltitudeGraph extends JComponent {
         int step = seconds <= 10 ? 2 : seconds <= 30 ? 5 : seconds <= 60 ? 10 : seconds <= 120 ? 30
                 : seconds <= 300 ? 60 : 120;
         FontMetrics fm = g2.getFontMetrics();
+        while (step * w / seconds < fm.stringWidth("-0:00") + 12) {
+            step *= 2; // the labels would touch
+        }
         for (int t = 0; t <= seconds; t += step) {
             int x = LEFT + w - (int) Math.round(t * (double) w / seconds);
             g2.setColor(Theme.color("grid"));

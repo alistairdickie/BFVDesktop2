@@ -84,8 +84,53 @@ public final class DeviceTest {
         check(near(d.volts(), 3.9, 1e-9), "BFX volts");
         check(d.accept(sentence("LXWP0,N,,812.5,-1.25,,,,,,,,")) && d.altitude() == 812.5, "LXWP0");
 
+        gps();
         igc();
         System.out.println("DeviceTest passed");
+    }
+
+    private static void gps() {
+        GpsData g = new GpsData();
+        check(!g.isArriving(0), "no GPS yet");
+        g.accept("PRS 18BCD", 0);
+        g.accept(sentence("LK8EX1,93825,99999,-1,27.0,3.81,"), 0);
+        g.accept("$GPGGA,123519,4807.038,N,01131.000,E,1,08,0.9,545.4,M,46.9,M,,*00", 0);
+        check(!g.isArriving(0), "vario output and damaged sentences are not GPS");
+
+        g.accept("$GPGGA,123519,4807.038,N,01131.000,E,1,08,0.9,545.4,M,46.9,M,,*47", 1000); // a published example
+        check(g.isArriving(1000) && g.time().equals("12:35:19") && g.inView(1000) == -1, "GGA");
+        check(g.isArriving(6000) && !g.isArriving(6001), "GPS stopped");
+
+        feed(g, 1000, "GNRMC,,V,,,,,,,,,,N", "GNGSA,A,1,,,,,,,,,,,,,,,");
+        check(g.fix() == GpsData.Fix.NONE && g.time().equals("12:35:19"), "no fix");
+        feed(g, 2000, "GNRMC,010203.000,A,,,,,,,271226,,,A", "GNGSA,A,2,05,,,,,,,,,,,,3.0,2.0,1.0");
+        check(g.fix() == GpsData.Fix.TWO_D && g.time().equals("01:02:03"), "2D fix");
+        feed(g, 3000, "GNGGA,010204.000,,,,,1,7,,,,,,,", "GPGSA,A,3,05,,,,,,,,,,,,2.0,1.0,1.0", "GLGSA,A,1,,,,,,,,,,,,,,");
+        check(g.fix() == GpsData.Fix.THREE_D, "3D fix, though one system is not used");
+        feed(g, 4000, "GNGGA,010205.000,,,,,0,0,,,,,,,");
+        check(g.fix() == GpsData.Fix.NONE, "lost the fix");
+
+        feed(g, 5000, "GPGSV,2,1,05,21,70,100,41,05,50,200,,07,10,300,18,09,05,010,22", "GPGSV,2,2,05,30,45,120,35",
+                "GLGSV,1,1,01,65,40,050,28");
+        check(g.inView(5000) == 6 && g.satellites(5000).size() == 6, "satellites of two systems");
+        check(g.satellites(5000).iterator().next().equals(new GpsData.Satellite("GPS", 5, -1)), "in view, not received");
+        check(g.satellites(5000).contains(new GpsData.Satellite("GPS", 21, 41))
+                && g.satellites(5000).contains(new GpsData.Satellite("GLONASS", 65, 28)), "signals");
+        feed(g, 6000, "GPGSV,2,1,08,01,70,100,10,02,50,200,10,03,10,300,10,04,05,010,10");
+        feed(g, 6000, "GPGSV,3,3,09,30,45,120,35");
+        check(g.inView(6000) == 6, "incomplete sets are ignored");
+        feed(g, 9000, "GPGSV,1,1,00");
+        check(g.inView(9000) == 1, "none in view of one system");
+        check(g.inView(10001) == 0 && g.satellites(10001).isEmpty(), "a system that stopped being reported");
+        feed(g, 11000, "GPGSV,1,1,01,21,70,100,41,1", "GPGSV,1,1,01,21,70,100,44,8");
+        check(g.inView(11000) == 1 && g.satellites(11000).equals(java.util.List.of(new GpsData.Satellite("GPS", 21, 44))),
+                "one satellite on two bands");
+    }
+
+    private static void feed(GpsData g, long now, String... bodies) {
+        for (String body : bodies) {
+            g.accept(sentence(body), now);
+        }
     }
 
     private static String[] ended;
@@ -146,6 +191,7 @@ public final class DeviceTest {
                 altitude += rate * interval;
                 double pascals = 101325 * Math.pow(1 - (altitude + random.nextGaussian() * 0.11) / 44301.59796, 1 / 0.190284);
                 check(d.accept(String.format("PRS %X", Math.round(pascals))), "PRS");
+                d.accept(sentence("GNRMC,010203.000,A,,,,,,,271226,,,A")); // GPS in between must not disturb it
                 if (t >= 8) {
                     check(near(d.vario(), rate, 0.5), "climb " + rate + " every " + interval + " s: " + d.vario());
                     sum += d.vario();

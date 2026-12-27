@@ -48,6 +48,10 @@ public final class MainWindow extends JFrame implements Vario.Listener {
     private final JLabel statusLabel = new JLabel();
     private final SettingsPanel settings;
     private final LivePanel live;
+    private final GpsPanel gps;
+    private final JSplitPane upper; // commands and settings | live readings and GPS
+    private int dividerBefore = -1; // where it was, if it moved to make room for the GPS panel
+    private int dividerMoved;
     private final CommandsPanel commands = new CommandsPanel(vario);
     private final LogPanel log = new LogPanel(vario);
     private final FlightsDialog flights;
@@ -73,8 +77,12 @@ public final class MainWindow extends JFrame implements Vario.Listener {
         left.add(commands, BorderLayout.NORTH);
         left.add(settings, BorderLayout.CENTER);
         left.setMinimumSize(new Dimension(420, 200));
-        live.setMinimumSize(new Dimension(420, 200));
-        JSplitPane upper = new JSplitPane(JSplitPane.HORIZONTAL_SPLIT, left, live);
+        gps = new GpsPanel(vario, this::makeRoomForGps);
+        JPanel right = new JPanel(new BorderLayout(12, 0));
+        right.add(live, BorderLayout.CENTER);
+        right.add(gps, BorderLayout.EAST);
+        live.setMinimumSize(new Dimension(350, 200));
+        upper = new JSplitPane(JSplitPane.HORIZONTAL_SPLIT, left, right);
         upper.setResizeWeight(0.5);
         JSplitPane split = new JSplitPane(JSplitPane.VERTICAL_SPLIT, upper, log);
         split.setResizeWeight(0.8);
@@ -99,6 +107,7 @@ public final class MainWindow extends JFrame implements Vario.Listener {
 
             @Override
             public void windowClosing(WindowEvent e) {
+                putDividerBack(); // save the layout without the GPS panel
                 layout.save();
                 vario.disconnect();
                 dispose();
@@ -106,6 +115,30 @@ public final class MainWindow extends JFrame implements Vario.Listener {
             }
         });
         varioChanged();
+    }
+
+    /** Take room from the settings only if the live readings would be too narrow. */
+    private void makeRoomForGps() {
+        if (!gps.isVisible()) {
+            putDividerBack();
+            return;
+        }
+        int widest = upper.getWidth() - upper.getDividerSize();
+        int location = Math.max(upper.getLeftComponent().getMinimumSize().width,
+                widest - upper.getRightComponent().getMinimumSize().width);
+        if (location < upper.getDividerLocation()) {
+            dividerBefore = upper.getDividerLocation();
+            dividerMoved = location;
+            upper.setDividerLocation(location);
+        }
+    }
+
+    /** Unless the user has moved it since. */
+    private void putDividerBack() {
+        if (dividerBefore >= 0 && upper.getDividerLocation() == dividerMoved) {
+            upper.setDividerLocation(dividerBefore);
+        }
+        dividerBefore = -1;
     }
 
     /** The user may have switched the computer between light and dark while in another window. */

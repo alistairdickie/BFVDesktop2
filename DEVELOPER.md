@@ -37,7 +37,7 @@ This app was built by vibe coding: describing what was wanted to Claude Opus, tr
 | | `SerialLink` | Owns the port on its own thread: open, read lines, write, reconnect |
 | `.device` | `Vario` | Everything sent to and learned from the vario |
 | | `Settings`, `Setting` | All 39 settings: limits, defaults, conversion |
-| | `SettingsReport`, `FirmwareVersion`, `LiveData` | Read what the vario sends |
+| | `SettingsReport`, `FirmwareVersion`, `LiveData`, `GpsData` | Read what the vario sends |
 | | `KalmanFilter` | Climb rate from pressure, for output modes that do not send it |
 | | `SettingsFile`, `Command`, `IgcFlights` | Settings files, commands, flight downloads |
 | `.ui` | `MainWindow` and its panels, `FlightsDialog`, `PreferencesDialog`, `HelpDialog` | The windows |
@@ -55,6 +55,6 @@ Run `main` in `UsbPortsTest`, `DeviceTest` and `AltitudeGraphTest` (in `test/`).
 
 1. Run the checks above and try the app with a vario. Pushing the tag in step 3 publishes the release.
 2. Change the version and date in `AppInfo.java` and at the top of `README.md`, then commit and push.
-3. Tag that commit with the version, such as `v2.1.1`, and push the tag. GitHub builds every download ([release.yml](.github/workflows/release.yml)) and publishes them on the Releases page if every build passes.
+3. Tag that commit with the version, such as `v2.1.2`, and push the tag. GitHub builds every download ([release.yml](.github/workflows/release.yml)) and publishes them on the Releases page if every build passes.
 
 To package only for the computer you are on, run `java packaging/Package.java` with a JDK 21. On Windows this needs WiX 3; adding `app-image` makes a folder with the app instead, without it.

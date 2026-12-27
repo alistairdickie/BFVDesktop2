@@ -74,6 +74,7 @@ public final class Vario {
     private FirmwareVersion version;
     private SettingsReport settings;
     private LiveData live = new LiveData();
+    private GpsData gps = new GpsData();
 
     public Vario(Listener listener) {
         this.listener = listener;
@@ -241,6 +242,15 @@ public final class Vario {
         return live;
     }
 
+    public GpsData gps() {
+        return gps;
+    }
+
+    /** The time to give to gps(). */
+    public static long now() {
+        return System.nanoTime() / 1_000_000;
+    }
+
     /** Seconds between live readings, as set on the vario. */
     public double interval() {
         int setting = settings == null ? 0 : settings.raw("BOF");
@@ -260,6 +270,7 @@ public final class Vario {
         settings = null;
         keysLine = null;
         live = new LiveData();
+        gps = new GpsData();
     }
 
     private void queue(String line) {
@@ -359,6 +370,7 @@ public final class Vario {
         } else if (line.startsWith("Bluefly Power On")) {
             unsaved = false; // it restarted, so what it reports next is what it saved
         } else {
+            gps.accept(line, now());
             double qnh = settings != null && settings.raw("BQH") > 0
                     ? settings.raw("BQH") + 80000 : LiveData.STANDARD_QNH;
             double noise = settings != null && settings.raw("BFK") > 0
