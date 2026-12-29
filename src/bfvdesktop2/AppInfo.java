@@ -4,7 +4,7 @@ package bfvdesktop2;
 public final class AppInfo {
 
     public static final String NAME = "BFVDesktop2";
-    public static final String VERSION = "2.2.0";
+    public static final String VERSION = "2.2.1";
     public static final String RELEASED = "29 December 2026";
 
     /** The README's web address. If empty, the app shows the local README. */
@@ -15,6 +15,11 @@ public final class AppInfo {
 
     /** The project on GitHub, for the firmware files. */
     public static final String REPOSITORY_API = "https://api.github.com/repos/alistairdickie/BFVDesktop2";
+
+    /** What changed in each firmware version. The Button's versions are numbered separately. */
+    public static final String FIRMWARE_HISTORY_URL =
+            "https://github.com/alistairdickie/BFVDesktop2/blob/master/firmware%20updates/VERSION_HISTORY.md";
+    public static final String BUTTON_HISTORY_URL = FIRMWARE_HISTORY_URL.replace(".md", "_BUTTON.md");
 
     private AppInfo() {
     }

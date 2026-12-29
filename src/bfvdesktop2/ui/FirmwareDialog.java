@@ -35,11 +35,13 @@ import javax.swing.filechooser.FileNameExtensionFilter;
 import javax.swing.filechooser.FileSystemView;
 import java.awt.BorderLayout;
 import java.awt.Component;
+import java.awt.Desktop;
 import java.awt.Dimension;
 import java.awt.event.WindowAdapter;
 import java.awt.event.WindowEvent;
 import java.io.File;
 import java.io.IOException;
+import java.net.URI;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.time.LocalDate;
@@ -89,13 +91,15 @@ final class FirmwareDialog extends JDialog {
     private final JComboBox<Choice> firmwareBox = new JComboBox<>();
     private final JCheckBox allModels = new JCheckBox("Show firmware for other models");
     private final JButton open = new JButton("Open file...");
-    private final JRadioButton online = new JRadioButton("GitHub");
+    private final JRadioButton online = new JRadioButton("BFVDesktop2 GitHub repository");
     private final JRadioButton local = new JRadioButton("Local folder");
     private final JLabel source = Theme.style(new JLabel(" "), "muted");
     private final JLabel folderLabel = new JLabel(" ");
     private final JButton change = new JButton("Change folder...");
     private final JButton update = new JButton("Update vario...");
     private final JButton copy = new JButton("Read firmware from vario and save locally...");
+    private final JButton history = new JButton("Version history");
+    private final JButton close = new JButton("Close");
     private final JLabel status = new JLabel(" ");
     private final JLabel detail = Theme.style(new JLabel(" "), "muted");
     private final JProgressBar bar = new JProgressBar();
@@ -141,6 +145,9 @@ final class FirmwareDialog extends JDialog {
         folderLabel.setMinimumSize(new Dimension(100, folderLabel.getMinimumSize().height)); // shortened if too long
         update.addActionListener(e -> updateVario());
         copy.addActionListener(e -> saveCopy());
+        history.addActionListener(e -> showHistory());
+        history.setToolTipText("See what changed in each firmware version. Opens GitHub in your web browser");
+        close.addActionListener(e -> closeWindow());
         Theme.style(update, "primary");
         Theme.style(status, "heading");
 
@@ -166,6 +173,9 @@ final class FirmwareDialog extends JDialog {
         add(all, bar, 0);
         JPanel top = new JPanel(new BorderLayout());
         top.add(all, BorderLayout.NORTH);
+        JPanel bottom = SettingsPanel.row(history, Box.createHorizontalGlue(), close);
+        bottom.setBorder(BorderFactory.createEmptyBorder(0, 16, 16, 16));
+        top.add(bottom, BorderLayout.SOUTH);
         setContentPane(top);
 
         setDefaultCloseOperation(DO_NOTHING_ON_CLOSE);
@@ -175,8 +185,8 @@ final class FirmwareDialog extends JDialog {
                 closeWindow();
             }
         });
-        setSize(740, 460);
-        setMinimumSize(new Dimension(660, 460));
+        setSize(740, 540);
+        setMinimumSize(new Dimension(660, 540));
     }
 
     private static void add(JPanel all, JComponent row, int below) {
@@ -333,6 +343,17 @@ final class FirmwareDialog extends JDialog {
             session.close(); // ended() then connects as before
         }
         setVisible(false);
+    }
+
+    private void showHistory() {
+        String address = version != null && version.hardware() == 26 ? AppInfo.BUTTON_HISTORY_URL
+                : AppInfo.FIRMWARE_HISTORY_URL;
+        try {
+            Desktop.getDesktop().browse(URI.create(address));
+        } catch (IOException | UnsupportedOperationException e) {
+            JOptionPane.showMessageDialog(this, SettingsPanel.message("Cannot open the web browser. The page is at "
+                    + address), TITLE, JOptionPane.WARNING_MESSAGE);
+        }
     }
 
     // The two jobs
@@ -581,6 +602,7 @@ final class FirmwareDialog extends JDialog {
         change.setEnabled(idle);
         update.setEnabled(state == State.READY && firmwareBox.getSelectedItem() != null);
         copy.setEnabled(state == State.READY);
+        close.setEnabled(idle);
     }
 
     private final class ChoiceRenderer extends DefaultListCellRenderer {
