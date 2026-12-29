@@ -41,7 +41,11 @@ This app was built by vibe coding: describing what was wanted to Claude Opus, tr
 | | `SettingsReport`, `FirmwareVersion`, `LiveData`, `GpsData` | Read what the vario sends |
 | | `KalmanFilter` | Climb rate from pressure, for output modes that do not send it |
 | | `SettingsFile`, `Command`, `IgcFlights` | Settings files, commands, flight downloads |
-| `.ui` | `MainWindow` and its panels, `FlightsDialog`, `PreferencesDialog`, `HelpDialog`, `Updates` | The windows |
+| `.firmware` | `FirmwareSession` | Keeps the vario in firmware mode on its own thread, and updates or copies its firmware |
+| | `Bootloader` | The serial messages of the vario's ds30 bootloader |
+| | `FirmwareImage` | Reads and saves `.hex` files. Never includes the bootloader |
+| | `FirmwareFiles` | Lists the firmware on GitHub and in the local folder, and downloads into that folder |
+| `.ui` | `MainWindow` and its panels, `FlightsDialog`, `FirmwareDialog`, `PreferencesDialog`, `HelpDialog`, `Updates` | The windows |
 | | `Theme`, `Card` | The Daylight and Night themes, and the rounded panels |
 
 ## Themes
@@ -50,7 +54,11 @@ The look comes from [FlatLaf](https://www.formdev.com/flatlaf/) and three files 
 
 ## Checks
 
-Run `main` in `UsbPortsTest`, `DeviceTest`, `UpdateCheckTest` and `AltitudeGraphTest` (in `test/`). No vario is needed.
+Run `main` in `UsbPortsTest`, `DeviceTest`, `FirmwareTest`, `UpdateCheckTest` and `AltitudeGraphTest` (in `test/`). No vario is needed.
+
+## Firmware files
+
+The app lists the `.hex` files in [firmware updates](firmware%20updates/README.md) on the `master` branch. To publish firmware, add the file there, add what changed to the [version history](firmware%20updates/VERSION_HISTORY.md), and push; no app release is needed. Run from this project, the app uses that same folder as its local firmware folder, so new files can be tried before they are pushed. Use the application-only file: the bootloader is DigSol's and must not be published. `FirmwareTest` checks the names and contents, and that each version is in the history.
 
 ## New release
 

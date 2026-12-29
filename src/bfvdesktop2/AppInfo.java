@@ -4,14 +4,17 @@ package bfvdesktop2;
 public final class AppInfo {
 
     public static final String NAME = "BFVDesktop2";
-    public static final String VERSION = "2.1.3";
-    public static final String RELEASED = "27 December 2026";
+    public static final String VERSION = "2.2.0";
+    public static final String RELEASED = "29 December 2026";
 
     /** The README's web address. If empty, the app shows the local README. */
     public static final String README_URL = "https://github.com/alistairdickie/BFVDesktop2#readme";
 
     /** Where the releases are, to check for a newer one. */
     public static final String RELEASES_URL = "https://github.com/alistairdickie/BFVDesktop2/releases";
+
+    /** The project on GitHub, for the firmware files. */
+    public static final String REPOSITORY_API = "https://api.github.com/repos/alistairdickie/BFVDesktop2";
 
     private AppInfo() {
     }

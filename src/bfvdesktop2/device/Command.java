@@ -23,15 +23,11 @@ public record Command(String code, String label, String params, String confirm) 
                     "Replace every setting on the vario with its default, then restart it?"),
             new Command("SLP", "Sleep", null, null),
             new Command("SLX", "Sleep (no UART wake)", null, null),
-            new Command("BSO", "Test lift, 0.1 m/s steps, 0 = off (v26)", "10", null));
+            new Command("BSO", "Test lift, 0.1 m/s steps, 0 = off (firmware 79+)", "10", null)); // older ones ignore it
 
     /** The line to send. */
     public String line(String typedParams) {
         return params == null || typedParams.isBlank() ? "$" + code + "*" : "$" + code + " " + typedParams.trim() + "*";
-    }
-
-    public boolean worksOn(FirmwareVersion v) {
-        return !code.equals("BSO") || (v != null && v.hardware() == 26);
     }
 
     @Override

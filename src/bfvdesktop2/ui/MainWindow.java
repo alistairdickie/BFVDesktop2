@@ -43,6 +43,7 @@ public final class MainWindow extends JFrame implements Vario.Listener {
     private final JComboBox<Integer> baudBox = new JComboBox<>(BAUD_RATES);
     private final JButton connectButton = new JButton("Connect");
     private final JButton flightsButton = new JButton("IGC flights");
+    private final JButton firmwareButton = new JButton("Firmware");
     private final JButton prefsButton = new JButton("Preferences");
     private final JButton helpButton = new JButton("Help");
     private final JLabel statusLabel = new JLabel();
@@ -55,6 +56,7 @@ public final class MainWindow extends JFrame implements Vario.Listener {
     private final CommandsPanel commands = new CommandsPanel(vario);
     private final LogPanel log = new LogPanel(vario);
     private final FlightsDialog flights;
+    private final FirmwareDialog firmware;
     private final HelpDialog help;
     private final WindowLayout layout;
     private final PreferencesDialog preferences;
@@ -68,6 +70,7 @@ public final class MainWindow extends JFrame implements Vario.Listener {
         settings = new SettingsPanel(vario, prefs);
         live = new LivePanel(vario, prefs);
         flights = new FlightsDialog(this, vario, prefs);
+        firmware = new FirmwareDialog(this, vario, prefs);
         help = new HelpDialog(this);
         setIconImages(AppIcon.images());
         setDefaultCloseOperation(DO_NOTHING_ON_CLOSE);
@@ -187,6 +190,11 @@ public final class MainWindow extends JFrame implements Vario.Listener {
         baudBox.setToolTipText("Choose a rate or type your own");
         connectButton.addActionListener(e -> connectOrDisconnect());
         flightsButton.addActionListener(e -> flights.open());
+        firmwareButton.addActionListener(e -> {
+            opening = false;
+            firmware.open();
+        });
+        firmwareButton.setToolTipText("Update the vario's firmware, or read it and save it");
         prefsButton.addActionListener(e -> preferences.open());
         prefsButton.setToolTipText("See or delete what the app has saved on this computer");
         helpButton.addActionListener(e -> help.setVisible(true));
@@ -196,6 +204,7 @@ public final class MainWindow extends JFrame implements Vario.Listener {
         JPanel row = SettingsPanel.row(new JLabel("USB port  "), portBox, anyPort, SettingsPanel.gap(),
                 new JLabel("Baud  "), baudBox, SettingsPanel.gap(), connectButton,
                 SettingsPanel.gap(), statusLabel, Box.createHorizontalGlue(), SettingsPanel.gap(), flightsButton, SettingsPanel.gap(),
+                firmwareButton, SettingsPanel.gap(),
                 prefsButton, SettingsPanel.gap(), helpButton);
         row.setBorder(BorderFactory.createEmptyBorder(11, 14, 11, 14));
         statusLabel.setIconTextGap(8);
@@ -347,6 +356,7 @@ public final class MainWindow extends JFrame implements Vario.Listener {
         commands.refresh();
         log.refresh();
         flights.varioChanged();
+        firmware.varioChanged();
     }
 
     /** A green light once the vario answers, with a few words beside it. */

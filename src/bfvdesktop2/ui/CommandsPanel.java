@@ -11,7 +11,6 @@ import javax.swing.JLabel;
 import javax.swing.JTextField;
 import java.awt.BorderLayout;
 import java.awt.Dimension;
-import java.util.List;
 
 /** Choose a command, fill in its parameters, and send it. */
 final class CommandsPanel extends Card {
@@ -24,6 +23,7 @@ final class CommandsPanel extends Card {
     CommandsPanel(Vario vario) {
         super(new BorderLayout());
         this.vario = vario;
+        commands.setModel(new DefaultComboBoxModel<>(Command.ALL.toArray(new Command[0])));
         commands.addActionListener(e -> showParams());
         params.setToolTipText("Parameters, for commands that take them");
         params.addActionListener(e -> send());
@@ -32,15 +32,11 @@ final class CommandsPanel extends Card {
         params.setMinimumSize(new Dimension(70, params.getMinimumSize().height));
         add(SettingsPanel.row(Theme.style(new JLabel("Commands"), "heading"), SettingsPanel.gap(), SettingsPanel.gap(),
                 commands, SettingsPanel.gap(), params, SettingsPanel.gap(), send));
+        showParams();
         refresh();
     }
 
     void refresh() {
-        List<Command> usable = Command.ALL.stream().filter(c -> c.worksOn(vario.version())).toList();
-        if (commands.getItemCount() != usable.size()) {
-            commands.setModel(new DefaultComboBoxModel<>(usable.toArray(new Command[0])));
-            showParams();
-        }
         send.setEnabled(vario.isConnected());
     }
 

@@ -59,6 +59,7 @@ public final class Vario {
 
     private SerialLink link; // null when the user has disconnected
     private boolean connected;
+    private UsbPort connectedTo; // null when not connected
     private boolean bluetooth;
     private boolean adapter; // connected through some other USB serial adapter, to the TTL pins
     private boolean receiving; // something has arrived since connecting
@@ -100,6 +101,7 @@ public final class Vario {
             old.stop();
         }
         connected = false;
+        connectedTo = null;
         unsaved = false;
         status = "Not connected";
         forget();
@@ -224,6 +226,11 @@ public final class Vario {
         return port;
     }
 
+    /** The port in use, or null when not connected. */
+    public UsbPort connectedTo() {
+        return connectedTo;
+    }
+
     public int baud() {
         return baud;
     }
@@ -336,6 +343,7 @@ public final class Vario {
     private void handleLink(SerialLink.State state, UsbPort found, String detail) {
         status = detail;
         connected = state == SerialLink.State.CONNECTED;
+        connectedTo = connected ? found : null;
         bluetooth = connected && found.bluetooth();
         adapter = connected && !bluetooth && !found.maybeBluefly();
         receiving = false;

@@ -35,4 +35,6 @@ sources.txt
 *.bfv
 *.igc
 *.IGC
+# Firmware read from a vario, with its settings
+* copy *.hex
 *.log

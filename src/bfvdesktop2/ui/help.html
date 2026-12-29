@@ -47,6 +47,27 @@ save a file first.</p>
 <p>For the Bluetooth GPS IGC and TTL GPS IGC models. Choose a save folder, select a flight and click
 <b>Download</b>. <b>Format memory</b> permanently deletes every flight on the vario.</p>
 
+<h2>Firmware</h2>
+<p>Updates the vario's firmware over USB, or saves a copy of it. Bluetooth cannot be used.</p>
+<ol>
+<li>Save your settings to a file, and download your flights if your model records them. An update puts the settings
+back to their defaults, and new flights may then overwrite old ones.</li>
+<li>The TTL GPS model has no USB socket: connect a 3.3 V USB serial adapter to its UART3 pads.</li>
+<li>Connect the vario, click <b>Firmware</b>, then <b>Restart in firmware mode</b>. If the vario is not connected, choose
+<b>Start firmware mode</b> and turn the vario on.</li>
+<li>Choose the firmware. The list has only what fits your vario, when the app knows its version.</li>
+<li>Click <b>Update vario</b>, and leave the vario on and connected until it is done.</li>
+<li>If your model records flights, use <b>Format memory</b> in <b>IGC flights</b> afterwards.</li>
+</ol>
+<p><b>List from</b> chooses where the list comes from: <b>GitHub</b>, or the <b>Local folder</b>, which needs no internet.
+GitHub is asked automatically if you allow update checks. Click either one again to refresh the list.</p>
+<p>The <b>Firmware folder</b> is where the app lists local firmware, downloads from GitHub, saves what it reads from a vario,
+and starts <b>Open file</b>. Use <b>Change folder</b> to choose another.</p>
+<p><b>Read firmware from vario and save locally</b> saves the firmware and settings now on the vario as a file. To put them
+back, choose that file and update the vario. The file includes the pilot name.</p>
+<p><b>If an update stops partway</b>, start firmware mode and update again. If the vario does not answer, turn it off and
+on while the app is waiting.</p>
+
 <h2>Serial log</h2>
 <p>Shows everything sent and received. Untick <b>Stream text</b> to pause it. <b>Raw send</b> sends text exactly as
 typed, for example <code>$BST*</code> to ask for the settings.</p>

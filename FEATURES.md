@@ -2,7 +2,7 @@
 
 This feature list was generated for vibe coding the app with Claude Opus.
 
-Updated 27 December 2026. The features below are built; see [DEVELOPER.md](DEVELOPER.md) for the code.
+Updated 29 December 2026. The features below are built; see [DEVELOPER.md](DEVELOPER.md) for the code.
 
 **Decided**
 
@@ -97,7 +97,7 @@ v22 reports 39 settings: 38 numbers and the pilot name. The old app has 38 of th
 
 ### v26
 
-v26 reports the same settings list. It adds `BSO` (speedOverride), which is not saved and not in the list, so the app cannot read it back.
+v26 reports the same settings list. Firmware 79 and later also has `BSO` (speedOverride) on every model. It is not saved and not in the list, so the app cannot read it back.
 
 ## 3. Old app problems to fix
 
@@ -140,7 +140,16 @@ So on Windows the app looks up ports and their IDs from Windows itself, and uses
 - GPS panel, shown only while GPS sentences arrive: fix (none, 2D, 3D) from `GSA`, `GGA` and `RMC`, UTC time from `GGA` and `RMC`, satellites in view and the signal strength of each from `GSV` (added after the first build)
 - With the user's permission, a check of GitHub for a newer release on opening, and an offer to download it (added after the first build)
 - On opening, one try to connect with the port and baud rate that last worked (added after the first build)
+- Firmware updates over USB, and reading the vario's firmware and settings into a file. The list comes from `firmware updates` on GitHub or from a local folder, which also receives downloads and saved copies (added after the first build)
 
-## 6. BSO in v26
+### Firmware mode
 
-`BSO` sets a made-up climb rate for testing, in steps of 0.1 m/s, with 0 for off. It is not saved, so it is in the commands list (v26 only), not the settings.
+- The vario's bootloader listens for 200 ms after a start, so the app sends `$RST*` and calls it at once. A vario that is off must be turned on while the app waits.
+- It starts the firmware after 1 s of silence, so the app reads a little every 250 ms to stay in firmware mode.
+- The bootloader is on the USB socket, or on the UART3 pads of the TTL GPS model, which has no socket. It cannot be reached over Bluetooth, or through the TTL pins of either TTL model.
+- The part that starts the firmware is written last, after the rest has been checked. If an update stops partway, the bootloader should keep waiting.
+- An update clears the settings, including `BSN` and `BFN`, so an IGC model starts recording at the beginning of its memory again. Its memory should be formatted after an update.
+
+## 6. BSO
+
+`BSO` sets a made-up climb rate for testing, in steps of 0.1 m/s, with 0 for off. It is not saved, so it is in the commands list, not the settings. The list has it for every vario: firmware before 79 ignores it.

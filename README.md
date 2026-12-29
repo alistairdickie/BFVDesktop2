@@ -1,8 +1,8 @@
 # BFVDesktop2
 
-Desktop app for Bluefly varios with firmware v22 to v26. Connect over USB to change every setting, watch live readings, download IGC flights and send commands.
+Desktop app for Bluefly varios with firmware v22 to v26. Connect over USB to change every setting, watch live readings, download IGC flights, send commands and update the firmware.
 
-**Version 2.1.3**, released 27 December 2026.
+**Version 2.2.0**, released 29 December 2026.
 
 On [BlueFlyVario.com](https://www.blueflyvario.com/): [buy a vario](https://www.blueflyvario.com/shop/), or [see software that works with it](https://www.blueflyvario.com/software/).
 
@@ -32,6 +32,12 @@ Plug in the vario, turn it on and click **Connect**. The **Help** button in the 
 **Preferences** has two themes, Daylight and Night, or the app can match your computer's light or dark setting.
 
 The first time it opens, the app asks whether it may check GitHub for a newer release. You can change your answer in **Preferences**.
+
+## Update a vario's firmware
+
+Connect the vario by USB and click **Firmware**. The app restarts the vario in firmware mode, lists the firmware that fits it from [firmware updates](firmware%20updates/README.md), and writes the one you choose. It can also list firmware from a folder on your computer, and read the firmware and settings now on the vario and save them there.
+
+An update puts the vario's settings back to their defaults, so save them to a file first. On models that record flights, download the flights first and format the memory afterwards, as new flights may otherwise overwrite old ones. The [version history](firmware%20updates/VERSION_HISTORY.md) lists what changed in each version.
 
 ## Good to know
 

@@ -11,6 +11,21 @@ public record FirmwareVersion(int hardware, int revision, int minor) {
 
     private static final Pattern LINE = Pattern.compile("BFV (\\d{1,4})\\.(\\d{1,4}) (\\d{1,6})\\s*");
 
+    /** In a file name, e.g. "BTH_USB_22.2.479.hex". */
+    private static final Pattern IN_NAME = Pattern.compile("(?<![\\d.])(\\d{2})\\.(\\d)\\.(\\d{3})(?!\\d)");
+
+    /** Which vario a firmware file is for, or null if its name does not say. */
+    public static FirmwareVersion fromFileName(String name) {
+        Matcher m = IN_NAME.matcher(name);
+        return !m.find() ? null : new FirmwareVersion(Integer.parseInt(m.group(1)), Integer.parseInt(m.group(2)),
+                Integer.parseInt(m.group(3)));
+    }
+
+    /** True if firmware of this version is for the same hardware and model as the other. */
+    public boolean fits(FirmwareVersion other) {
+        return hardware == other.hardware && model() == other.model();
+    }
+
     /** Returns null if the line is not a version line. */
     public static FirmwareVersion parse(String line) {
         Matcher m = LINE.matcher(line);

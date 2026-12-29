@@ -50,6 +50,8 @@ final class PreferencesDialog extends JDialog {
             new Item("Time shown on the graph", List.of("graphSeconds"), p -> p.get("graphSeconds", "") + " seconds"),
             new Item("Folder for settings files", List.of("settingsDir"), p -> p.get("settingsDir", "")),
             new Item("Folder for IGC flights", List.of("igcDir"), p -> p.get("igcDir", "")),
+            new Item("Firmware folder", List.of(FirmwareDialog.FOLDER_KEY),
+                    p -> p.get(FirmwareDialog.FOLDER_KEY, "")),
             WINDOW);
 
     private final Preferences prefs;
