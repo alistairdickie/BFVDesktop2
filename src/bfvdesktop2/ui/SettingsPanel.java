@@ -1,5 +1,6 @@
 package bfvdesktop2.ui;
 
+import bfvdesktop2.AppInfo;
 import bfvdesktop2.device.Setting;
 import bfvdesktop2.device.Settings;
 import bfvdesktop2.device.SettingsFile;
@@ -70,7 +71,11 @@ final class SettingsPanel extends Card {
         top.add(topRow(), BorderLayout.SOUTH);
         add(top, BorderLayout.NORTH);
         add(new JScrollPane(table), BorderLayout.CENTER);
-        add(bottomRow(), BorderLayout.SOUTH);
+        JPanel bottom = new JPanel(new BorderLayout(0, 4));
+        bottom.setOpaque(false);
+        bottom.add(bottomRow(), BorderLayout.NORTH);
+        bottom.add(simulatorRow(), BorderLayout.SOUTH);
+        add(bottom, BorderLayout.SOUTH);
         filter();
     }
 
@@ -100,6 +105,15 @@ final class SettingsPanel extends Card {
             filter();
         });
         return row(changedOnly, gap(), gap(), advanced, Box.createHorizontalGlue());
+    }
+
+    private JPanel simulatorRow() {
+        JButton simulator = Theme.style(new JButton("Bluefly simulator"), "link");
+        simulator.setToolTipText(AppInfo.SIMULATOR_URL);
+        simulator.addActionListener(e -> HelpDialog.openPage(this, AppInfo.SIMULATOR_URL));
+        JLabel text = Theme.style(new JLabel("Hear audio settings before you change them:"), "muted");
+        text.setMinimumSize(new Dimension(20, 16)); // cut short if there is no room
+        return row(text, simulator, Box.createHorizontalGlue());
     }
 
     private JPanel bottomRow() {
@@ -410,7 +424,7 @@ final class SettingsPanel extends Card {
             super.getTableCellRendererComponent(t, value, selected, false, row, column);
             Setting s = model.setting(t.convertRowIndexToModel(row));
             boolean isValue = column == SettingsTableModel.VALUE;
-            patch = !isValue ? null : vario.isUnconfirmed(s.code()) ? "sending" : vario.hasFailed(s.code()) ? "failed"
+            patch = !isValue ? null : vario.unconfirmed(s.code()) != null ? "sending" : vario.hasFailed(s.code()) ? "failed"
                     : model.differsFromDefault(s) ? "changed" : null;
             if (isValue && model.differsFromDefault(s)) {
                 setFont(getFont().deriveFont(Font.BOLD));

@@ -6,20 +6,18 @@ import bfvdesktop2.link.UsbPort;
 import javax.swing.SwingUtilities;
 import javax.swing.Timer;
 import java.util.ArrayDeque;
-import java.util.ArrayList;
 import java.util.Deque;
 import java.util.HashMap;
-import java.util.HashSet;
-import java.util.List;
 import java.util.Map;
-import java.util.Set;
+import java.util.TreeSet;
 
 /**
  * The connected vario: its version, settings and live readings, and
  * everything sent to it.
  *
  * The vario does not acknowledge a changed setting. So after sending, this
- * asks for all the settings again ("$BST*") and compares.
+ * asks for all the settings again ("$BST*") and compares. A setting that reads
+ * back differently is sent again before it is reported as not accepted.
  *
  * Use from the Swing event thread. Listener calls are made on it too.
  */
@@ -29,6 +27,14 @@ public final class Vario {
     public static final String LOOKING = "Looking for the vario...";
 
     private static final String GET_SETTINGS = "$BST*";
+    /**
+     * A silent sound of 20 ms. The vario takes commands while it beeps, buzzes or
+     * plays the sink tone, but does not answer $BST* until the sound stops, which
+     * may be never. Playing another sound interrupts it, and then it answers.
+     */
+    private static final String INTERRUPT_SOUND = "$BSD 0 20*";
+    private static final int MAX_RESENDS = 2;
+    private static final String VOLUME = "BVL";
     private static final double OUTPUT_STEP = 0.02; // seconds for each 1 of outputFrequency
     private static final int ASK_EVERY_MS = 1500;
     private static final int MAX_ASKS = 4;
@@ -56,8 +62,8 @@ public final class Vario {
     private final Deque<String> outgoing = new ArrayDeque<>();
     /** Changed settings not yet confirmed: code to the raw value sent. */
     private final Map<String, String> unconfirmed = new HashMap<>();
-    /** Settings that did not read back as sent. */
-    private final Set<String> failed = new HashSet<>();
+    /** Settings that did not read back as sent, even when sent again: code to the raw value sent. */
+    private final Map<String, String> failed = new HashMap<>();
 
     private SerialLink link; // null when the user has disconnected
     private boolean connected;
@@ -71,6 +77,7 @@ public final class Vario {
     private boolean asking;
     private boolean askAfterSending;
     private int asks;
+    private int resends;
     private boolean unsaved;
     private String status = "Not connected";
     private String keysLine;
@@ -94,6 +101,12 @@ public final class Vario {
         linkListener.owner = link;
         link.start();
         listener.varioChanged();
+    }
+
+    /** For tests: use a link that is already open. */
+    void attach(SerialLink open) {
+        link = open;
+        connected = true;
     }
 
     public void disconnect() {
@@ -145,6 +158,7 @@ public final class Vario {
                 newBaud = Setting.baud(Integer.parseInt(brg));
             }
         }
+        resends = 0;
         askAfterSending = true;
         status = "Sending " + (values.size() == 1 ? "1 setting" : values.size() + " settings") + "...";
         listener.varioChanged();
@@ -154,7 +168,7 @@ public final class Vario {
         unconfirmed.put(code, raw);
         failed.remove(code);
         unsaved = true;
-        queue("$" + code + " " + raw + "*");
+        queue(setCommand(code, raw));
     }
 
     /** Send a command. readBack asks for the settings afterwards. */
@@ -168,6 +182,8 @@ public final class Vario {
     /** The volume commands change a setting, which is then not yet saved. */
     public void volume(String line) {
         unsaved |= connected;
+        unconfirmed.remove(VOLUME); // this replaces it
+        failed.remove(VOLUME);
         command(line, true);
         listener.varioChanged();
     }
@@ -224,12 +240,13 @@ public final class Vario {
         return asking;
     }
 
-    public boolean isUnconfirmed(String code) {
-        return unconfirmed.containsKey(code);
+    /** The raw value sent but not yet confirmed, or null. */
+    public String unconfirmed(String code) {
+        return unconfirmed.get(code);
     }
 
     public boolean hasFailed(String code) {
-        return failed.contains(code);
+        return failed.containsKey(code);
     }
 
     public String status() {
@@ -286,6 +303,7 @@ public final class Vario {
         unconfirmed.clear();
         failed.clear();
         newBaud = 0;
+        resends = 0;
         asking = false;
         askAfterSending = false;
         version = null;
@@ -341,9 +359,9 @@ public final class Vario {
         if (asks == MAX_ASKS) {
             askTimer.stop();
             asking = false;
-            failed.addAll(unconfirmed.keySet());
-            unconfirmed.clear();
-            status = settings != null ? "The vario has stopped answering"
+            // no answer does not mean they were refused, so they stay unconfirmed
+            status = !unconfirmed.isEmpty() ? "Sent, but the vario has not reported its settings. Try Read again"
+                    : settings != null ? "The vario has stopped answering"
                     : receiving ? "Receiving at " + baud + " baud, but no Bluefly settings yet. If the live readings "
                     + "work, wait: TTL GPS models ignore commands for 60 seconds after turning on"
                     : "The port is open but no Bluefly is answering at " + baud
@@ -353,6 +371,7 @@ public final class Vario {
         }
         asks++;
         send(GET_SETTINGS);
+        send(INTERRUPT_SOUND);
     }
 
     private void handleLink(SerialLink.State state, UsbPort found, String detail) {
@@ -392,6 +411,9 @@ public final class Vario {
             }
         } else if (line.startsWith("Bluefly Power On")) {
             unsaved = false; // it restarted, so what it reports next is what it saved
+            unconfirmed.clear();
+            failed.clear();
+            listener.varioChanged();
         } else {
             gps.accept(line, now());
             double qnh = settings != null && settings.raw("BQH") > 0
@@ -407,32 +429,44 @@ public final class Vario {
 
     private void handleSettings(SettingsReport report) {
         settings = report;
+        boolean waiting = !unconfirmed.isEmpty();
+        unconfirmed.entrySet().removeIf(e -> e.getValue().equals(report.values().get(e.getKey())));
+        failed.entrySet().removeIf(e -> e.getValue().equals(report.values().get(e.getKey())));
         if (version == null && asking) {
             listener.varioChanged(); // the version line before these was lost, so let askTimer ask again
             return;
         }
-        if (outgoing.isEmpty() && asking) {
+        if (outgoing.isEmpty() && !askAfterSending) { // otherwise it may not have had every change yet
             asking = false;
             askTimer.stop();
-            List<String> wrong = new ArrayList<>();
-            unconfirmed.forEach((code, raw) -> {
-                if (!raw.equals(report.values().get(code))) {
-                    wrong.add(code);
-                }
-            });
-            failed.addAll(wrong);
-            if (!wrong.isEmpty()) {
-                status = "The vario did not accept: " + String.join(", ", wrong);
-            } else if (!unconfirmed.isEmpty()) {
-                status = "Changed, and confirmed by the vario";
+            if (unconfirmed.isEmpty()) {
+                status = !failed.isEmpty() ? notAccepted()
+                        : waiting ? "Changed, and confirmed by the vario" : connectedStatus(report);
+            } else if (resends < MAX_RESENDS) {
+                resend();
             } else {
-                status = connectedStatus(report);
+                failed.putAll(unconfirmed);
+                unconfirmed.clear();
+                status = notAccepted();
             }
-            unconfirmed.clear();
-        } else if (outgoing.isEmpty()) {
-            status = connectedStatus(report);
         }
         listener.varioChanged();
+    }
+
+    /** The changes were lost on the way, or this report was made before they arrived. */
+    private void resend() {
+        resends++;
+        unconfirmed.forEach((code, raw) -> queue(setCommand(code, raw)));
+        askAfterSending = true;
+        status = "Sending again: " + String.join(", ", new TreeSet<>(unconfirmed.keySet()));
+    }
+
+    private String notAccepted() {
+        return "The vario did not accept: " + String.join(", ", new TreeSet<>(failed.keySet()));
+    }
+
+    private static String setCommand(String code, String raw) {
+        return "$" + code + " " + raw + "*";
     }
 
     private String connectedStatus(SettingsReport report) {

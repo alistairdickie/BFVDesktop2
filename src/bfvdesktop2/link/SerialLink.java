@@ -15,7 +15,7 @@ import java.nio.charset.StandardCharsets;
  * Runs on its own thread, and listener calls come from that thread. Use a new
  * SerialLink for each connection.
  */
-public final class SerialLink {
+public class SerialLink {
 
     private static final int RETRY_MS = 1000;
     private static final int READ_TIMEOUT_MS = 200;

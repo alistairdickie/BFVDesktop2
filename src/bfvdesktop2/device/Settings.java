@@ -118,8 +118,11 @@ public final class Settings {
         };
     }
 
-    /** False if this model's firmware ignores the command that changes the setting. */
+    /** False if this model's firmware ignores the command that changes the setting, or never reports the change. */
     public static boolean canChange(Setting s, FirmwareVersion v) {
+        if (v.hardware() == 26 && s.code().equals("BFP")) {
+            return false; // it turns its output on and off by itself
+        }
         return v.hasIgc() || !(isBookkeeping(s) || s.code().equals("BPN"));
     }
 

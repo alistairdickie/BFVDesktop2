@@ -67,6 +67,8 @@ public final class DeviceTest {
         check(file.problems().size() == 2 && file.values().equals(java.util.Map.of("BFQ", "900")), "bad file lines");
 
         javax.swing.SwingUtilities.invokeAndWait(DeviceTest::lostVersion);
+        check(!Settings.canChange(Settings.find("BFP"), FirmwareVersion.parse("BFV 26.1 879")), "BFP on v26");
+        ChangeTest.run();
 
         LiveData d = new LiveData();
         check(d.accept("$LK8EX1,93825,99999,-1,27.0,3.81,*0C"), "LK8EX1 from a real vario");

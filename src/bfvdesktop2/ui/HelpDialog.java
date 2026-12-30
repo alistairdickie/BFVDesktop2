@@ -13,6 +13,7 @@ import javax.swing.JTextArea;
 import javax.swing.UIManager;
 import javax.swing.event.HyperlinkEvent;
 import java.awt.BorderLayout;
+import java.awt.Component;
 import java.awt.Desktop;
 import java.io.IOException;
 import java.io.InputStream;
@@ -45,7 +46,7 @@ final class HelpDialog extends JDialog {
         page.addHyperlinkListener(e -> {
             if (e.getEventType() == HyperlinkEvent.EventType.ACTIVATED) {
                 if (e.getURL() != null) {
-                    openPage(e.getURL().toString());
+                    openPage(this, e.getURL().toString());
                 } else {
                     openReadme(); // its link is not a web address
                 }
@@ -64,12 +65,12 @@ final class HelpDialog extends JDialog {
         }
     }
 
-    private void openPage(String address) {
+    static void openPage(Component parent, String address) {
         try {
             Desktop.getDesktop().browse(URI.create(address));
         } catch (IOException | RuntimeException e) {
-            JOptionPane.showMessageDialog(this, SettingsPanel.message("Cannot open the web browser. The page is at "
-                    + address), "Help", JOptionPane.WARNING_MESSAGE);
+            JOptionPane.showMessageDialog(parent, SettingsPanel.message("Cannot open the web browser. The page is at "
+                    + address), AppInfo.NAME, JOptionPane.WARNING_MESSAGE);
         }
     }
 

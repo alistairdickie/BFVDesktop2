@@ -2,7 +2,7 @@
 
 Desktop app for Bluefly varios with firmware v22 to v26. Connect over USB to change every setting, watch live readings, download IGC flights, send commands and update the firmware.
 
-**Version 2.2.2**, released 30 December 2026.
+**Version 2.2.3**, released 30 December 2026.
 
 On [BlueFlyVario.com](https://www.blueflyvario.com/): [buy a vario](https://www.blueflyvario.com/shop/), or [see software that works with it](https://www.blueflyvario.com/software/).
 
@@ -42,7 +42,8 @@ An update puts the vario's settings back to their defaults, so save them to a fi
 ## Good to know
 
 - A changed setting works at once, but the vario stores it only when it restarts or sleeps. **Save to vario** restarts it.
-- The vario does not acknowledge changes, so `Vario` reads all settings back and compares.
+- The vario does not acknowledge changes, so `Vario` reads all settings back and compares. It sends any that differ again, up to twice.
+- The vario does not report its settings while it is beeping, buzzing or playing the sink tone. So after `$BST*` the app sends `$BSD 0 20*`, a silent sound that interrupts it for 20 ms.
 - Commands go out 100 ms apart because the vario's buffer holds only 84 characters.
 - On Windows the port list comes from the registry. jSerialComm hides a USB port when a Bluetooth device has the same COM number.
 

@@ -114,7 +114,8 @@ v26 reports the same settings list. Firmware 79 and later also has `BSO` (speedO
 - **No silence check.** The vario is legitimately silent in some output modes, so silence does not mean the connection is lost.
 - **Use the chosen baud rate.** Offer 9600, 19200, 38400, 57600 and 115200, default 115200, and let the user type a custom rate.
 - **Find the vario by its USB ID.** Look for 0403:6015.
-- **Confirming changes.** The vario sends no acknowledgement, so send the setting, then `$BST*`, and compare.
+- **Confirming changes.** The vario sends no acknowledgement, so send the setting, then `$BST*`, and compare. Send any that differ again, up to twice, before calling them refused.
+- **Interrupt the sound.** The vario does not answer `$BST*` while it is beeping, buzzing or playing the sink tone. Follow it with `$BSD 0 20*`, a silent sound that interrupts it.
 
 ### USB ID
 

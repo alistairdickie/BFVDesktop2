@@ -33,8 +33,12 @@ final class SettingsTableModel extends AbstractTableModel {
         return Settings.ALL.get(row);
     }
 
-    /** The vario's raw value, or null if it is not known. */
+    /** The raw value being sent, else the vario's own, or null if it is not known. */
     String raw(Setting s) {
+        String sending = vario.unconfirmed(s.code());
+        if (sending != null) {
+            return sending;
+        }
         return vario.settings() == null ? null : vario.settings().values().get(s.code());
     }
 
