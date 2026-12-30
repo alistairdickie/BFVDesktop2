@@ -50,9 +50,10 @@ jobs:
           mkdir -p out/test
           find src test -name '*.java' > out/test-sources.txt
           javac -encoding UTF-8 -d out/test -cp 'lib/*' @out/test-sources.txt
-          java -cp out/test bfvdesktop2.link.UsbPortsTest
-          java -cp out/test bfvdesktop2.device.DeviceTest
-          java -cp out/test bfvdesktop2.UpdateCheckTest
+          classes='out/test${{ runner.os == 'Windows' && ';' || ':' }}lib/*'
+          java -cp "$classes" bfvdesktop2.link.UsbPortsTest
+          java -cp "$classes" bfvdesktop2.device.DeviceTest
+          java -cp "$classes" bfvdesktop2.UpdateCheckTest
       - name: Check that the packaged app starts
         run: |
           java packaging/Package.java app-image
