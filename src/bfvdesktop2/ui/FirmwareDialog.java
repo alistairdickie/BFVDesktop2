@@ -333,10 +333,18 @@ final class FirmwareDialog extends JDialog {
         }
     }
 
-    private void closeWindow() {
+    /** False, with a message, while the vario's firmware is being read or written. */
+    boolean mayQuit() {
         if (state == State.WORKING) {
             JOptionPane.showMessageDialog(this, "Wait until the vario is done. Leave it on and connected.", TITLE,
                     JOptionPane.INFORMATION_MESSAGE);
+            return false;
+        }
+        return true;
+    }
+
+    private void closeWindow() {
+        if (!mayQuit()) {
             return;
         }
         if (session != null) {

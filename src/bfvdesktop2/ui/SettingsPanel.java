@@ -65,7 +65,7 @@ final class SettingsPanel extends Card {
         setUpTable();
         JPanel top = new JPanel(new BorderLayout(0, 6));
         top.setOpaque(false);
-        top.add(row(Theme.style(new JLabel("Settings"), "heading"), gap(), Theme.style(firmware, "muted"),
+        top.add(row(Theme.style(new JLabel("Settings"), "heading"), gap(), firmware,
                 Box.createHorizontalGlue(), read), BorderLayout.NORTH);
         top.add(topRow(), BorderLayout.SOUTH);
         add(top, BorderLayout.NORTH);
@@ -95,7 +95,10 @@ final class SettingsPanel extends Card {
     private JPanel topRow() {
         changedOnly.addActionListener(e -> filter());
         advanced.setToolTipText("Also show settings this model does not use, and numbers the vario keeps for itself");
-        advanced.addActionListener(e -> filter());
+        advanced.addActionListener(e -> {
+            Theme.style(advanced, advanced.isSelected() ? "advanced" : null); // as the names of those settings
+            filter();
+        });
         return row(changedOnly, gap(), gap(), advanced, Box.createHorizontalGlue());
     }
 
@@ -137,6 +140,9 @@ final class SettingsPanel extends Card {
         }
         boolean usable = known && vario.version() != null && vario.version().supported();
         firmware.setText("Firmware: " + (vario.version() == null ? "-" : vario.version()));
+        firmware.setToolTipText(vario.version() == null ? null : firmware.getText());
+        Theme.style(firmware, vario.version() == null ? "muted" : "firmware");
+        firmware.setMinimumSize(new Dimension(80, firmware.getPreferredSize().height)); // cut short if there is no room
         read.setEnabled(vario.isConnected());
         load.setEnabled(usable);
         saveFile.setEnabled(known && vario.version() != null);
@@ -409,8 +415,10 @@ final class SettingsPanel extends Card {
             if (isValue && model.differsFromDefault(s)) {
                 setFont(getFont().deriveFont(Font.BOLD));
             }
+            boolean isAdvanced = column == SettingsTableModel.NAME && !Settings.isEveryday(s, vario.version());
             boolean strong = isValue || column == SettingsTableModel.NAME;
             setForeground(patch != null ? Theme.color(patch + "Text")
+                    : isAdvanced ? Theme.color("advanced")
                     : selected ? t.getSelectionForeground() : strong ? t.getForeground() : Theme.color("muted"));
             setBackground(selected ? t.getSelectionBackground() : t.getBackground());
             setOpaque(patch == null); // otherwise painted above, under the patch

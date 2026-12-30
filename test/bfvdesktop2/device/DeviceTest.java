@@ -66,6 +66,8 @@ public final class DeviceTest {
         file = SettingsFile.parse("BFL=5000\nXYZ=1\nBFQ=900\r\n");
         check(file.problems().size() == 2 && file.values().equals(java.util.Map.of("BFQ", "900")), "bad file lines");
 
+        javax.swing.SwingUtilities.invokeAndWait(DeviceTest::lostVersion);
+
         LiveData d = new LiveData();
         check(d.accept("$LK8EX1,93825,99999,-1,27.0,3.81,*0C"), "LK8EX1 from a real vario");
         check(near(d.altitude(), 643.6, 1) && near(d.vario(), -0.01, 1e-9) && near(d.volts(), 3.81, 1e-9), "LK8EX1 values");
@@ -207,6 +209,36 @@ public final class DeviceTest {
         check(d.altitude() != before && near(d.vario(), 0, 0.01), "a new QNH is not a climb");
         d.accept(sentence("BFV,101325,150,21.50,80,"));
         check(near(d.vario(), 1.5, 1e-9), "the vario's own climb rate is used if it sends one");
+    }
+
+    /** If the version line is damaged as the port opens, the app must ask again, not wait for ever. */
+    private static void lostVersion() {
+        Vario vario = new Vario(new Vario.Listener() {
+            @Override
+            public void varioChanged() {
+            }
+
+            @Override
+            public void altitudeReceived() {
+            }
+
+            @Override
+            public void lineReceived(String line) {
+            }
+
+            @Override
+            public void lineSent(String line) {
+            }
+        });
+        vario.readSettingsSoon();
+        vario.handleLine("V 22.2 479");
+        vario.handleLine(KEYS);
+        vario.handleLine(VALUES + "\"NKN\"");
+        check(vario.settings() != null && vario.version() == null && vario.isAsking(), "ask again for a lost version");
+        vario.handleLine("BFV 22.2 479");
+        vario.handleLine(KEYS);
+        vario.handleLine(VALUES + "\"NKN\"");
+        check(vario.version() != null && !vario.isAsking(), "stop asking once the version is known");
     }
 
     private static boolean near(double a, double b, double within) {

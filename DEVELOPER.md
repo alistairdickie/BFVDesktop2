@@ -46,6 +46,7 @@ This app was built by vibe coding: describing what was wanted to Claude Opus, tr
 | | `FirmwareImage` | Reads and saves `.hex` files. Never includes the bootloader |
 | | `FirmwareFiles` | Lists the firmware on GitHub and in the local folder, and downloads into that folder |
 | `.ui` | `MainWindow` and its panels, `FlightsDialog`, `FirmwareDialog`, `PreferencesDialog`, `HelpDialog`, `Updates` | The windows |
+| | `ShowInFolder` | Shows a saved file in File Explorer, Finder or the Linux file manager |
 | | `Theme`, `Card` | The Daylight and Night themes, and the rounded panels |
 
 ## Themes

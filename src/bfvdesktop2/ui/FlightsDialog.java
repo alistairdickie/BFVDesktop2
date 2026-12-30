@@ -20,6 +20,8 @@ import javax.swing.ListSelectionModel;
 import javax.swing.Timer;
 import javax.swing.table.AbstractTableModel;
 import java.awt.BorderLayout;
+import java.awt.Cursor;
+import java.awt.Dimension;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.List;
@@ -42,6 +44,9 @@ final class FlightsDialog extends JDialog implements IgcFlights.Listener {
     private final JButton choose = new JButton("Save folder...");
     private final JLabel folder = new JLabel();
     private final JLabel status = new JLabel(" ");
+    private final JButton saved = Theme.style(new JButton(), "link");
+    private final JPanel savedRow = SettingsPanel.row(new JLabel("Last saved:"), saved, Box.createHorizontalGlue());
+    private Path savedFile;
     private final JProgressBar progress = new JProgressBar();
     private final Timer silence = new Timer(SILENCE_MS, e -> igc.cancel("The vario stopped sending. Try again."));
     private final Timer listTimeout = new Timer(LIST_MS, e -> listed());
@@ -60,6 +65,10 @@ final class FlightsDialog extends JDialog implements IgcFlights.Listener {
         download.addActionListener(e -> download());
         format.addActionListener(e -> format());
         choose.addActionListener(e -> chooseFolder());
+        saved.addActionListener(e -> showSaved());
+        saved.setCursor(Cursor.getPredefinedCursor(Cursor.HAND_CURSOR));
+        saved.setMinimumSize(new Dimension(100, saved.getMinimumSize().height)); // cut short if there is no room
+        savedRow.setVisible(false);
         folder.setText(folder().toString());
         Theme.style(folder, "muted");
         Theme.style(download, "primary");
@@ -68,6 +77,7 @@ final class FlightsDialog extends JDialog implements IgcFlights.Listener {
                 SettingsPanel.gap(), folder, Box.createHorizontalGlue(), format);
         JPanel bottom = new JPanel(new BorderLayout(0, 4));
         bottom.add(status, BorderLayout.NORTH);
+        bottom.add(savedRow, BorderLayout.CENTER);
         bottom.add(progress, BorderLayout.SOUTH);
         JPanel all = new JPanel(new BorderLayout(0, 8));
         all.setBorder(BorderFactory.createEmptyBorder(12, 12, 12, 12));
@@ -181,6 +191,11 @@ final class FlightsDialog extends JDialog implements IgcFlights.Listener {
         }
     }
 
+    private void showSaved() {
+        ShowInFolder.show(savedFile, problem -> JOptionPane.showMessageDialog(this, SettingsPanel.message(problem),
+                "IGC flights", JOptionPane.WARNING_MESSAGE));
+    }
+
     @Override
     public void flightsChanged() {
         model.flights = igc.flights();
@@ -197,7 +212,13 @@ final class FlightsDialog extends JDialog implements IgcFlights.Listener {
     public void downloadEnded(Path file, String problem) {
         silence.stop();
         progress.setValue(problem == null ? progress.getMaximum() : 0);
-        status.setText(problem == null ? "Saved " + file : problem);
+        status.setText(problem == null ? "Download finished" : problem);
+        if (problem == null) {
+            savedFile = file;
+            saved.setText(file.toString());
+            saved.setToolTipText("Show " + file + " in its folder");
+            savedRow.setVisible(true);
+        }
         buttons();
     }
 

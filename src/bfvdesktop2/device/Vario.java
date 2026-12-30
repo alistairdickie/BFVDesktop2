@@ -32,6 +32,8 @@ public final class Vario {
     private static final double OUTPUT_STEP = 0.02; // seconds for each 1 of outputFrequency
     private static final int ASK_EVERY_MS = 1500;
     private static final int MAX_ASKS = 4;
+    /** What arrives just after a port opens can be damaged, so do not ask at once. */
+    private static final int SETTLE_MS = 300;
     /** The vario's command buffer holds only 84 characters, so commands are spaced out. */
     private static final int SEND_EVERY_MS = 100;
     private static final String UART1_BAUD = "BRB";
@@ -114,8 +116,16 @@ public final class Vario {
             asking = true;
             asks = 0;
             ask();
+            askTimer.setInitialDelay(ASK_EVERY_MS);
             askTimer.restart();
         }
+    }
+
+    void readSettingsSoon() {
+        asking = true;
+        asks = 0;
+        askTimer.setInitialDelay(SETTLE_MS);
+        askTimer.restart();
     }
 
     /** Send new raw values, by code. They take effect at once, but see isUnsaved(). */
@@ -207,6 +217,11 @@ public final class Vario {
      */
     public boolean isOnUart1() {
         return version != null && !bluetooth && (adapter || !version.isTtlGps());
+    }
+
+    /** True while waiting for the vario to report its version and settings. */
+    boolean isAsking() {
+        return asking;
     }
 
     public boolean isUnconfirmed(String code) {
@@ -349,12 +364,12 @@ public final class Vario {
         receiving = false;
         forget();
         if (connected) {
-            readSettings();
+            readSettingsSoon();
         }
         listener.varioChanged();
     }
 
-    private void handleLine(String line) {
+    void handleLine(String line) {
         listener.lineReceived(line);
         receiving = true;
         if (line.startsWith("BFV ")) {
@@ -392,6 +407,10 @@ public final class Vario {
 
     private void handleSettings(SettingsReport report) {
         settings = report;
+        if (version == null && asking) {
+            listener.varioChanged(); // the version line before these was lost, so let askTimer ask again
+            return;
+        }
         if (outgoing.isEmpty() && asking) {
             asking = false;
             askTimer.stop();

@@ -11,6 +11,7 @@ import java.awt.event.ComponentAdapter;
 import java.awt.event.ComponentEvent;
 import java.awt.event.WindowAdapter;
 import java.awt.event.WindowEvent;
+import java.util.prefs.BackingStoreException;
 import java.util.prefs.Preferences;
 
 /** Remembers the window's position, size and dividers from one run to the next. */
@@ -87,6 +88,11 @@ final class WindowLayout {
         prefs.putBoolean("windowMaximized", isMaximized());
         prefs.putDouble("dividerSides", sides.getDividerLocation() / (double) room(sides));
         prefs.putDouble("dividerLevels", levels.getDividerLocation() / (double) room(levels));
+        try {
+            prefs.flush(); // a Mac otherwise writes them up to 30 s later, and the app is about to end
+        } catch (BackingStoreException e) {
+            // the app then opens with its last saved or default layout
+        }
     }
 
     private void place(double side, double level) {

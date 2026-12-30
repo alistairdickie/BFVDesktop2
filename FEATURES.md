@@ -2,7 +2,7 @@
 
 This feature list was generated for vibe coding the app with Claude Opus.
 
-Updated 29 December 2026. The features below are built; see [DEVELOPER.md](DEVELOPER.md) for the code.
+Updated 30 December 2026. The features below are built; see [DEVELOPER.md](DEVELOPER.md) for the code.
 
 **Decided**
 
@@ -29,7 +29,7 @@ Sources, all read but not run:
 | Altitude graph | Raw and damped altitude, auto-scaled |
 | Settings | All settings in five groups (general, audio, vario, output, GPS), with descriptions, limits, and a colour for edits not yet sent |
 | Commands | Volume up / down, get settings, get temperature, reset, reset to defaults, sleep, sleep (no UART wake), simulate button, play sound with parameters |
-| IGC flights | List, download with progress and byte-count check, choose save folder, format memory |
+| IGC flights | List, download with progress and byte-count check, choose save folder, link to the saved file, format memory |
 | Raw serial | Log with Stream Text, Clear and Copy; send box supporting `<CR>`, `<LF>`, a trailing `<`, and `#` for hex |
 
 The old `FirmwareLoader` is entirely commented out, so firmware loading is not an existing feature.

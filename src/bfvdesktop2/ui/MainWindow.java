@@ -20,6 +20,7 @@ import javax.swing.SwingUtilities;
 import javax.swing.event.PopupMenuEvent;
 import javax.swing.event.PopupMenuListener;
 import java.awt.BorderLayout;
+import java.awt.Desktop;
 import java.awt.Dimension;
 import java.awt.Graphics;
 import java.awt.event.WindowAdapter;
@@ -111,14 +112,28 @@ public final class MainWindow extends JFrame implements Vario.Listener {
 
             @Override
             public void windowClosing(WindowEvent e) {
-                putDividerBack(); // save the layout without the GPS panel
-                layout.save();
-                vario.disconnect();
-                dispose();
-                System.exit(0);
+                quit();
             }
         });
+        // On a Mac, Quit in the menu and Cmd+Q do not close the window first
+        if (Desktop.isDesktopSupported() && Desktop.getDesktop().isSupported(Desktop.Action.APP_QUIT_HANDLER)) {
+            Desktop.getDesktop().setQuitHandler((e, response) -> {
+                if (firmware.mayQuit()) {
+                    quit();
+                } else {
+                    response.cancelQuit();
+                }
+            });
+        }
         varioChanged();
+    }
+
+    private void quit() {
+        putDividerBack(); // save the layout without the GPS panel
+        layout.save();
+        vario.disconnect();
+        dispose();
+        System.exit(0);
     }
 
     /** Take room from the settings only if the live readings would be too narrow. */
